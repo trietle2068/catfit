@@ -7,7 +7,7 @@ App chạy ngay tại: https://trietle2068.github.io/catfit/
 ## Cấu trúc
 
 - `index.html`: toàn bộ app (HTML, CSS, JS trong một file).
-- `vendor/`: thư viện `@supabase/supabase-js` 2.49.4, để sẵn trong repo, không cần tải từ CDN.
+- `vendor/`: thư viện `@supabase/supabase-js` 2.49.4 và Leaflet 1.9.4 (bản đồ), để sẵn trong repo, không cần CDN. Ảnh bản đồ lấy từ OpenStreetMap.
 - `supabase/schema.sql`: các bảng, quy tắc bảo mật (RLS) và quyền truy cập trên Supabase.
 
 ## Dữ liệu người dùng

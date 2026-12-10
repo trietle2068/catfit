@@ -288,6 +288,16 @@ h2.sec{margin:20px 4px 0;font-size:18px}
 /* chạy bộ: bản đồ */
 .mapcard{position:relative;height:470px;border-radius:28px;overflow:hidden;box-shadow:0 0 0 1.5px var(--line);background:#f4f1ea}
 .map{position:absolute;inset:0;width:100%;height:100%}
+#lmap{position:absolute;inset:0;z-index:0;background:#f4f1ea}
+.mapcard.real .map{display:none}
+.mapcard.real .leaflet-tile-pane{filter:sepia(.18) saturate(.9) brightness(1.03)}
+.mapcard .leaflet-top.leaflet-right{top:8px;right:14px}
+.mapcard .leaflet-control-attribution{font-size:10px;border-radius:8px;background:rgba(255,255,255,.85);margin:0!important}
+.mapcard.real .maptag{max-width:calc(100% - 150px)}
+.locbtn{position:absolute;right:12px;top:40px;z-index:500;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#24304f;display:grid;place-items:center;box-shadow:0 2px 8px rgba(36,48,79,.18);cursor:pointer}
+.locbtn.on{color:#4aa8ff}
+.locbtn[hidden]{display:none}
+.mapcard .maptag,.mapcard .runpanel{z-index:500}
 .maptag{position:absolute;left:12px;top:12px;background:#fff;border-radius:99px;padding:4px 12px;font:800 13px "Baloo 2";box-shadow:0 2px 0 rgba(0,0,0,.06);max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .runpanel{position:absolute;left:12px;right:12px;bottom:12px;background:#fff;border-radius:22px;padding:14px 16px 12px;box-shadow:0 6px 18px rgba(36,48,79,.12)}
 .runpanel .runcat{position:absolute;left:50%;top:-88px;width:96px;height:110px;margin-left:-48px}
@@ -412,6 +422,7 @@ form.compose .btn{height:48px;width:56px;padding:0;display:grid;place-items:cent
         <g id="routeG"></g>
       </svg>
       <span class="maptag" id="maptag"></span>
+      <button class="locbtn" id="locBtn" hidden aria-label="Về vị trí của tôi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
       <div class="runpanel">
         <svg class="runcat" viewBox="-130 -170 260 300" id="runcat"></svg>
         <div class="rp"><div><span class="muted">Quãng đường</span><b id="rDist">0,00</b><span class="muted" id="rDistL">km</span></div><div style="text-align:right"><span class="muted">Thời gian</span><b id="rTime">00:00:00</b><span class="state" id="rstate">Sẵn sàng</span></div></div>
@@ -697,14 +708,14 @@ function onMotion(e){
 function bindMotion(){
   if(M.bound||typeof DeviceMotionEvent==='undefined')return;
   const on=()=>{if(!M.bound){M.bound=true;window.addEventListener('devicemotion',onMotion)}};
-  if(typeof DeviceMotionEvent.requestPermission==='function'){try{DeviceMotionEvent.requestPermission().catch(()=>{}).finally(on)}catch(e){on()}}else on();
+  if(typeof DeviceMotionEvent.requestPermission==='function'){try{DeviceMotionEvent.requestPermission().then(r=>{if(r==='granted')on()}).catch(()=>{})}catch(e){}}else on();
 }
 let geoId=null,lastPos=null;
 function hav(a,b){const R=6371e3,r=Math.PI/180,dl=(b.latitude-a.latitude)*r,dn=(b.longitude-a.longitude)*r;const x=Math.sin(dl/2)**2+Math.cos(a.latitude*r)*Math.cos(b.latitude*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function startGeo(){
   if(geoId!==null||!navigator.geolocation)return;
   try{geoId=navigator.geolocation.watchPosition(p=>{
-    const r=S.run;if(!r||r.paused||p.coords.accuracy>30){return}
+    onHere(p.coords);const r=S.run;if(!r||r.paused||p.coords.accuracy>30){return}
     const pt=[+p.coords.latitude.toFixed(6),+p.coords.longitude.toFixed(6)];r.path=r.path||[];
     if(lastPos){const d=hav(lastPos,p.coords);if(d>3&&d<200){r.dist+=d/1000;r.gps=true;if(r.path.length<3000)r.path.push(pt)}else if(d<=3)return}else r.path.push(pt);
     lastPos=p.coords;renderMap();
@@ -788,7 +799,7 @@ function renderRun(){
   $('rstate').textContent=!r?'Sẵn sàng':r.paused?'Đang tạm dừng':'Đang chạy';
   const b=!r?'<button class="btn" data-a="start">Bắt đầu</button>':r.paused?'<button class="btn mint" data-a="resume">Tiếp tục</button><button class="btn" data-a="stop">Kết thúc</button>':'<button class="btn sun" data-a="pause">Tạm dừng</button><button class="btn" data-a="stop">Kết thúc</button>';
   if($('runbtns').dataset.k!==b){$('runbtns').innerHTML=b;$('runbtns').dataset.k=b}
-  $('runnote').textContent=!r?'Mỗi bước bạn đi được cộng 1 bước vào ví để mua đồ cho mèo. Để màn hình sáng khi chạy.':r.paused?'Thời gian và bước chân đang dừng lại.':live()?'Đang đếm bước bằng cảm biến điện thoại.':'Máy này không đọc được cảm biến bước, đang ước tính 150 bước mỗi phút.';
+  $('runnote').textContent=!r?'Mỗi bước bạn đi được cộng 1 bước vào ví để mua đồ cho mèo.'+(navigator.wakeLock?' Màn hình sẽ tự giữ sáng trong lúc chạy.':' Để màn hình sáng khi chạy.'):r.paused?'Thời gian và bước chân đang dừng lại.':live()?'Đang đếm bước bằng cảm biến điện thoại.':'Máy này không đọc được cảm biến bước, đang ước tính 150 bước mỗi phút.';
 }
 function simplify(a,max){if(a.length<=max)return a.slice();const st=(a.length-1)/(max-1),o=[];for(let i=0;i<max;i++)o.push(a[Math.round(i*st)]);return o}
 function renderMap(){
@@ -797,6 +808,12 @@ function renderMap(){
   if(r){pts=r.path&&r.path.length>1?r.path:null;tag=pts?(r.paused?'Đang tạm dừng':'Đang vẽ đường chạy'):'Đang chờ tín hiệu GPS'}
   else if(last){pts=last.pt;tag=`Buổi gần nhất · ${km2(last.km)} km`}
   else tag='Bật vị trí khi chạy để vẽ đường đi';
+  if(LM.map){
+    if(!r&&!LM.pos)tag=pts?tag:'Chạm nút định vị để xem bản đồ quanh bạn';
+    const ll=pts||[];LM.halo.setLatLngs(ll);LM.route.setLatLngs(ll);
+    if(ll.length)LM.start.setLatLng(ll[0]).addTo(LM.map);else LM.start.remove();
+    if(!r&&pts&&!LM.pos&&LM.fitKey!==last.d){LM.fitKey=last.d;LM.map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[30,60],paddingBottomRight:[30,250],maxZoom:17})}
+  }
   $('maptag').textContent=tag;
   if(!pts){$('routeG').innerHTML='';return}
   const la0=pts[0][0],k=Math.cos(la0*Math.PI/180);
@@ -1025,6 +1042,49 @@ async function initCloud(){
   }catch(e){if(!CL.uid)CL.sb=null;renderPlay()}
 }
 
+/* ---------- bản đồ thật (Leaflet + OpenStreetMap) ---------- */
+const LM={map:null,route:null,halo:null,here:null,acc:null,start:null,follow:true,pos:null,watch:null,fitKey:null,ok:false};
+async function initMap(){
+  if(window.claude||LM.map||!(location.protocol==='https:'||location.hostname==='localhost'))return;
+  try{
+    const css=document.createElement('link');css.rel='stylesheet';css.href='vendor/leaflet-1.9.4.css';document.head.appendChild(css);
+    await loadJS('vendor/leaflet-1.9.4.js');
+    const el=document.createElement('div');el.id='lmap';$('map').after(el);
+    const m=L.map(el,{zoomControl:false,attributionControl:true}).setView([21.0285,105.8542],14);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(m);
+    m.attributionControl.setPosition('topright');m.attributionControl.setPrefix(false);
+    LM.halo=L.polyline([],{color:'#fff',weight:12,lineCap:'round',lineJoin:'round',interactive:false}).addTo(m);
+    LM.route=L.polyline([],{color:'#f7962e',weight:6,lineCap:'round',lineJoin:'round',interactive:false}).addTo(m);
+    LM.start=L.circleMarker([0,0],{radius:7,color:'#fff',weight:3,fillColor:'#3ecf8e',fillOpacity:1,interactive:false});
+    LM.acc=L.circle([0,0],{radius:1,stroke:false,fillColor:'#4aa8ff',fillOpacity:.15,interactive:false});
+    LM.here=L.circleMarker([0,0],{radius:9,color:'#fff',weight:4,fillColor:'#4aa8ff',fillOpacity:1,interactive:false});
+    m.on('dragstart',()=>{LM.follow=false;$('locBtn').classList.remove('on')});
+    LM.map=m;$('map').parentNode.classList.add('real');$('locBtn').hidden=false;
+    renderMap();
+    if(S.run)locate();
+    else if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(q=>{if(q.state==='granted'){LM.ok=true;if($('s-run').classList.contains('on'))locate()}}).catch(()=>{});
+  }catch(e){}
+}
+function locate(){
+  if(!navigator.geolocation||!LM.map)return;
+  LM.follow=true;$('locBtn').classList.add('on');
+  if(LM.pos)centerHere(false);
+  if(LM.watch===null){try{LM.watch=navigator.geolocation.watchPosition(p=>{LM.ok=true;onHere(p.coords)},e=>{if(e.code===1){stopLocate();toast('Hãy cho phép trình duyệt dùng vị trí để xem bản đồ quanh bạn')}},{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}catch(_){}}
+}
+function stopLocate(){if(LM.watch!==null){try{navigator.geolocation.clearWatch(LM.watch)}catch(_){}LM.watch=null}}
+function onHere(c){
+  if(!LM.map||!c)return;const ll=[c.latitude,c.longitude],first=!LM.pos;LM.pos=ll;
+  LM.acc.setLatLng(ll).setRadius(Math.min(+c.accuracy||0,300)).addTo(LM.map);LM.here.setLatLng(ll).addTo(LM.map);
+  if(LM.follow)centerHere(first);
+  if(first)renderMap();
+}
+function centerHere(jump){const m=LM.map,z=jump?Math.max(m.getZoom(),16):m.getZoom(),q=m.project(LM.pos,z).add([0,110]);m.setView(m.unproject(q,z),z,{animate:!jump})}
+let wake=null;
+async function keepAwake(on){
+  try{if(on){if(!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}
+  else if(wake){const w=wake;wake=null;await w.release()}}catch(_){wake=null}
+}
+
 /* ---------- khởi động ---------- */
 function start(seed){
   load(seed);migrate();tick();
@@ -1035,7 +1095,7 @@ function start(seed){
   $('hometrees').innerHTML=tr;
   let fe='';for(let x=4;x<440;x+=28)fe+=`<rect x="${x}" y="150" width="16" height="44" rx="8"/>`;$('fence').innerHTML=fe+'<rect y="162" width="440" height="8" rx="4"/>';
 
-  const go=s=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.s===s));document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));window.scrollTo(0,0)};
+  const go=s=>{if(LM.map){if(s==='run'){setTimeout(()=>LM.map.invalidateSize(),0);if(LM.ok)locate()}else if(!S.run)stopLocate()}document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.s===s));document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));window.scrollTo(0,0)};
   document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>go(b.dataset.s)));
   const ORDER=['sit','walk','sleep'];
   const squish=()=>{const c=$('homecat');c.classList.remove('squish');void c.getBoundingClientRect();c.classList.add('squish')};
@@ -1055,17 +1115,18 @@ function start(seed){
   $('runbtns').addEventListener('click',e=>{
     const a=e.target.closest('button')?.dataset.a;if(!a)return;tick();
     const r=S.run;
-    if(a==='start'){bindMotion();startGeo();S.run={since:Date.now(),acc:0,paused:false,steps:0,eq:0,dist:0,gps:false};toast('Bắt đầu đếm bước')}
+    if(a!=='stop'){bindMotion();startGeo();locate()}
+    if(a==='start'){S.run={since:Date.now(),acc:0,paused:false,steps:0,eq:0,dist:0,gps:false};toast('Bắt đầu đếm bước')}
     else if(a==='pause'){r.acc+=Date.now()-r.since;r.paused=true;toast('Đã tạm dừng')}
     else if(a==='resume'){r.since=Date.now();r.paused=false;toast('Chạy tiếp nào')}
     else if(a==='stop'){
       const ms=runMs(r),st=Math.round(r.eq),km=r.dist;
       const keep=st>=30;
       if(keep){const e={d:Date.now(),km:+km.toFixed(2),min:Math.max(1,Math.round(ms/60000)),steps:st};if(r.path&&r.path.length>1)e.pt=simplify(r.path,160);S.hist.unshift(e);S.totalKm+=km}
-      toast(`Xong: ${nf(st)} bước, ${km2(km)} km`);S.run=null;stopGeo();
+      toast(`Xong: ${nf(st)} bước, ${km2(km)} km`);S.run=null;stopGeo();LM.fitKey=null;
       if(keep)setTimeout(()=>feelSheet(S.hist[0]),400);
     }
-    save();render();
+    keepAwake(!!(S.run&&!S.run.paused));save();render();
   });
   $('log').addEventListener('submit',e=>{
     e.preventDefault();tick();const km=+$('km').value,min=+$('min').value;if(!(km>0&&min>0))return;
@@ -1200,6 +1261,7 @@ function start(seed){
     else{const f=FOODS.fish;if(S.bank<f.p){toast(`Cần thêm ${nf(f.p-S.bank)} bước nữa`);return}S.bank-=f.p;S.food.fish++;save();render();toast('Đã mua 1 con cá')}
   });
   $('openSet').addEventListener('click',settings);$('editGoal').addEventListener('click',settings);
+  $('locBtn').addEventListener('click',locate);
   $('goRun').addEventListener('click',()=>go('run'));$('rbGo').addEventListener('click',()=>go('run'));
   $('toy').addEventListener('click',()=>{
     if(S.rest){toast('Mèo đang nghỉ, để mèo ngủ nhé');return}
@@ -1226,7 +1288,10 @@ function start(seed){
   $('calPrev').addEventListener('click',()=>{calOff--;calSel=null;renderCal()});
   $('calNext').addEventListener('click',()=>{if(calOff<0){calOff++;calSel=null;renderCal()}});
   window.claude?.hot?.snapshot?.(()=>S);
-  render();initRoom();initCloud();
+  render();initRoom();initCloud();initMap();
+  if(S.run&&!S.run.paused){startGeo();bindMotion();keepAwake(true)}
+  document.addEventListener('click',()=>{if(S.run&&!S.run.paused&&!M.bound)bindMotion()},true);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.run&&!S.run.paused)keepAwake(true)});
   const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;let nextLick=Date.now()+5000;
   const lick=()=>{const t=Date.now();if(RM||S.run||S.rest||pose()!=='sit'||t<eating||t<petted||t<played||mood()[0]==='sick')return;
     const els=$('homecat').querySelectorAll('set,animate,animateTransform');if(!els.length)return;
