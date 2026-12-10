@@ -104,3 +104,7 @@ do $$ begin
     alter publication supabase_realtime add table public.posts;
   end if;
 end $$;
+
+-- Hàm trigger không được gọi trực tiếp qua API
+revoke execute on function public.posts_rate_limit() from public, anon, authenticated;
+revoke execute on function public.touch_updated_at() from public, anon, authenticated;
