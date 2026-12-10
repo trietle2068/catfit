@@ -286,7 +286,7 @@ h2.sec{margin:20px 4px 0;font-size:18px}
 .tab.fab .fabc svg{width:32px;height:32px}
 .tab.fab:not(.on) .fabc{background:#ffb46b}
 /* chạy bộ: bản đồ */
-.mapcard{position:relative;height:470px;border-radius:28px;overflow:hidden;box-shadow:0 0 0 1.5px var(--line);background:#f4f1ea}
+.mapcard{position:relative;isolation:isolate;height:470px;border-radius:28px;overflow:hidden;box-shadow:0 0 0 1.5px var(--line);background:#f4f1ea}
 .map{position:absolute;inset:0;width:100%;height:100%}
 #lmap{position:absolute;inset:0;z-index:0;background:#f4f1ea}
 .mapcard.real .map{display:none}
@@ -296,6 +296,28 @@ h2.sec{margin:20px 4px 0;font-size:18px}
 .mapcard.real .maptag{max-width:calc(100% - 150px)}
 .locbtn{position:absolute;right:12px;top:40px;z-index:500;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#24304f;display:grid;place-items:center;box-shadow:0 2px 8px rgba(36,48,79,.18);cursor:pointer}
 .locbtn.on{color:#4aa8ff}
+.pinbtn{top:92px;color:#f7962e}
+.pinwrap{background:none!important;border:0!important}
+.pin{display:grid;place-items:center;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:3px solid #fff;box-shadow:0 3px 8px rgba(36,48,79,.3)}
+.pin svg{width:18px;height:18px;transform:rotate(45deg)}
+.mapcard .leaflet-popup-content-wrapper{border-radius:16px}
+.mapcard .leaflet-popup-content{margin:12px 14px;font:14px/1.4 Nunito,system-ui,sans-serif;color:var(--ink);min-width:190px}
+.pop b{font:800 16px "Baloo 2";display:block}
+.pop .muted{font-size:12px}
+.pop p{margin:6px 0}
+.pop .pa{display:flex;gap:8px;margin-top:8px}
+.pop .pa a,.pop .pa button{flex:1;text-align:center;border:0;border-radius:99px;padding:6px 10px;font:800 13px "Baloo 2";cursor:pointer;text-decoration:none}
+.pop .pa a{background:var(--coral);color:#fff!important}
+.pop .pa button{background:#f3ece2;color:var(--ink)}
+.pickx{position:absolute;left:50%;top:calc(50% - 110px);width:40px;height:40px;margin:-38px 0 0 -20px;z-index:550;pointer-events:none;display:none}
+.pickbar{position:absolute;left:12px;right:12px;bottom:12px;z-index:600;background:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 6px 18px rgba(36,48,79,.15);display:none;align-items:center;gap:8px}
+.pickbar span{flex:1;font-size:13px;font-weight:700}
+.mapcard.picking .pickx{display:block}
+.mapcard.picking .pickbar{display:flex}
+.mapcard.picking .locbtn,.mapcard.picking .runpanel{display:none}
+.kchip{display:inline-flex;align-items:center;gap:6px}
+.kchip i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.plchip{border:0;cursor:pointer;margin-left:6px}
 .locbtn[hidden]{display:none}
 .mapcard .maptag,.mapcard .runpanel{z-index:500}
 .maptag{position:absolute;left:12px;top:12px;background:#fff;border-radius:99px;padding:4px 12px;font:800 13px "Baloo 2";box-shadow:0 2px 0 rgba(0,0,0,.06);max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -423,6 +445,9 @@ form.compose .btn{height:48px;width:56px;padding:0;display:grid;place-items:cent
       </svg>
       <span class="maptag" id="maptag"></span>
       <button class="locbtn" id="locBtn" hidden aria-label="Về vị trí của tôi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+      <button class="locbtn pinbtn" id="pinBtn" hidden aria-label="Ghim địa điểm thú vị"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z" fill="currentColor"/><path d="M12 6v6M9 9h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <svg class="pickx" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2a12 12 0 0 1 12 12c0 9-12 24-12 24S8 23 8 14A12 12 0 0 1 20 2z" fill="#f7962e" stroke="#fff" stroke-width="3"/><circle cx="20" cy="14" r="4.5" fill="#fff"/></svg>
+      <div class="pickbar" id="pickbar"><span>Kéo bản đồ tới đúng chỗ muốn ghim</span><button class="chip" id="pickNo">Huỷ</button><button class="btn small" id="pickOk">Chọn chỗ này</button></div>
       <div class="runpanel">
         <svg class="runcat" viewBox="-130 -170 260 300" id="runcat"></svg>
         <div class="rp"><div><span class="muted">Quãng đường</span><b id="rDist">0,00</b><span class="muted" id="rDistL">km</span></div><div style="text-align:right"><span class="muted">Thời gian</span><b id="rTime">00:00:00</b><span class="state" id="rstate">Sẵn sàng</span></div></div>
@@ -917,7 +942,7 @@ let liveFeed=[];
 function ago(t){const m=Math.round((Date.now()-t)/60000);return m<1?'vừa xong':m<60?m+' phút trước':m<1440?Math.round(m/60)+' giờ trước':new Date(t).toLocaleDateString('vi-VN',{day:'numeric',month:'numeric'})}
 function renderFeed(){
   const cp=CL.posts||[];const all=[...cp,...S.posts.map(p=>({...p,n:S.name,c:S.coat,w:S.wear,me:1})),...liveFeed,...(cp.length>=3?[]:SAMPLE_POSTS)].sort((a,b)=>b.at-a.at).slice(0,14);
-  setH($('feed'),all.map(p=>{const lk=p.cid?!!CL.mylikes[p.id]:!!S.liked[p.id];return `<li><svg class="ava" viewBox="-110 -150 220 200">${catSVG({coat:p.c,mood:'happy',wear:p.w||{}})}</svg><div><div class="row"><b>${esc(p.n)}${p.me?' (bạn)':''}</b><span class="muted" style="font-size:12px">${ago(p.at)}</span></div><p>${esc(p.t)}</p>${p.km?`<span class="runchip"><svg viewBox="0 0 32 32"><use href="#runI"/></svg>${esc(km2(p.km))} km${p.min?' · '+esc(p.min)+' phút':''}</span>`:''}<button class="like ${lk?'on':''}" data-like="${esc(p.id)}" aria-label="Thích"><svg viewBox="0 0 32 32"><use href="#heartF"/></svg>${(p.likes||0)+(lk?1:0)}</button></div></li>`}).join(''));
+  setH($('feed'),all.map(p=>{const lk=p.cid?!!CL.mylikes[p.id]:!!S.liked[p.id];return `<li><svg class="ava" viewBox="-110 -150 220 200">${catSVG({coat:p.c,mood:'happy',wear:p.w||{}})}</svg><div><div class="row"><b>${esc(p.n)}${p.me?' (bạn)':''}</b><span class="muted" style="font-size:12px">${ago(p.at)}</span></div><p>${esc(p.t)}</p>${p.km?`<span class="runchip"><svg viewBox="0 0 32 32"><use href="#runI"/></svg>${esc(km2(p.km))} km${p.min?' · '+esc(p.min)+' phút':''}</span>`:''}${p.pl?`<button class="runchip plchip" data-place="${p.pl.id}" data-lat="${p.pl.lat}" data-lon="${p.pl.lon}"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.6" fill="#fff1e0"/></svg>${esc(p.pl.name)}</button>`:''}<button class="like ${lk?'on':''}" data-like="${esc(p.id)}" aria-label="Thích"><svg viewBox="0 0 32 32"><use href="#heartF"/></svg>${(p.likes||0)+(lk?1:0)}</button></div></li>`}).join(''));
 }
 const SAMPLE_MATES=[{n:'Bơ',c:'grey',w:{head:'beanie'},p:'walk',s:5230},{n:'Mun',c:'black',w:{face:'glasses'},p:'sit',s:8120},{n:'Sữa',c:'cream',w:{neck:'scarf'},p:'sleep',s:2140}];
 function cleanCat(x){ // dữ liệu từ người khác: kiểm tra từng trường
@@ -996,17 +1021,17 @@ async function useSession(session){
   CL.uid=u.id;CL.anon=!!u.is_anonymous;CL.user=(u.email||'').replace(UDOM,'');
   await pullCloud(!!prev&&prev!==u.id);
   lsSet('catfit-uid',u.id);
-  await Promise.all([loadFeed(),loadBoard()]);renderPlay();
+  await Promise.all([loadFeed(),loadBoard(),loadPlaces()]);renderPlay();pinUI();
 }
 async function loadFeed(){
   if(!CL.sb)return;
-  const {data,error}=await CL.sb.from('posts').select('id,user_id,body,km,min,created_at,profiles(name,coat,wear),likes(count)').order('created_at',{ascending:false}).limit(30);
+  const {data,error}=await CL.sb.from('posts').select('id,user_id,body,km,min,created_at,profiles(name,coat,wear),likes(count),places(id,name,kind,lat,lon)').order('created_at',{ascending:false}).limit(30);
   if(error||!Array.isArray(data))return;
   const mine={},ids=data.map(p=>p.id);
   if(ids.length&&CL.uid){const r=await CL.sb.from('likes').select('post_id').eq('user_id',CL.uid).in('post_id',ids);(r.data||[]).forEach(x=>mine['c'+x.post_id]=1)}
   CL.mylikes=mine;
   CL.posts=data.map(p=>{const pr=p.profiles||{},c=cleanCat({n:pr.name,c:pr.coat,w:pr.wear}),id='c'+p.id,n=(p.likes&&p.likes[0]&&+p.likes[0].count)||0;
-    return{id,cid:p.id,n:c.n,c:c.c,w:c.w,t:String(p.body||'').slice(0,140),km:+p.km||undefined,min:+p.min||undefined,at:Date.parse(p.created_at)||Date.now(),likes:Math.max(0,n-(mine[id]?1:0)),me:p.user_id===CL.uid?1:0}});
+    return{id,cid:p.id,n:c.n,c:c.c,w:c.w,t:String(p.body||'').slice(0,140),km:+p.km||undefined,min:+p.min||undefined,at:Date.parse(p.created_at)||Date.now(),likes:Math.max(0,n-(mine[id]?1:0)),me:p.user_id===CL.uid?1:0,pl:p.places&&isFinite(p.places.lat)&&isFinite(p.places.lon)?{id:+p.places.id,name:String(p.places.name||'').slice(0,40),lat:+p.places.lat,lon:+p.places.lon}:null}});
   renderFeed();
 }
 async function loadBoard(){
@@ -1021,9 +1046,9 @@ async function cloudLike(id,on){
   try{const r=on?await CL.sb.from('likes').insert({post_id:pid}):await CL.sb.from('likes').delete().eq('post_id',pid).eq('user_id',CL.uid);if(r.error)throw r.error}
   catch(e){if(on)delete CL.mylikes[id];else CL.mylikes[id]=1;renderFeed()}
 }
-async function cloudPost(t,km,min){
+async function cloudPost(t,km,min,place){
   await pushNow();
-  const {error}=await CL.sb.from('posts').insert({body:t,km:km||null,min:min||null});
+  const {error}=await CL.sb.from('posts').insert({body:t,km:km||null,min:min||null,place_id:place||null});
   if(error)throw error;await loadFeed();
 }
 async function cloudRegister(u,p){const r=await CL.sb.auth.updateUser({email:u+UDOM,password:p});if(r.error)throw r.error;CL.anon=false;CL.user=u}
@@ -1036,7 +1061,7 @@ async function initCloud(){
     let {data:{session}}=await sb.auth.getSession();
     if(!session){const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}
     CL.sb=sb;renderPlay();await useSession(session);
-    sb.channel('feed').on('postgres_changes',{event:'*',schema:'public',table:'posts'},()=>loadFeed()).subscribe();
+    sb.channel('feed').on('postgres_changes',{event:'*',schema:'public',table:'posts'},()=>loadFeed()).on('postgres_changes',{event:'*',schema:'public',table:'places'},()=>loadPlacesSoon()).subscribe();
     setInterval(()=>{if(!document.hidden)loadBoard()},60000);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)pushNow();else{loadFeed();loadBoard()}});
   }catch(e){if(!CL.uid)CL.sb=null;renderPlay()}
@@ -1059,8 +1084,9 @@ async function initMap(){
     LM.acc=L.circle([0,0],{radius:1,stroke:false,fillColor:'#4aa8ff',fillOpacity:.15,interactive:false});
     LM.here=L.circleMarker([0,0],{radius:9,color:'#fff',weight:4,fillColor:'#4aa8ff',fillOpacity:1,interactive:false});
     m.on('dragstart',()=>{LM.follow=false;$('locBtn').classList.remove('on')});
+    m.on('moveend',loadPlacesSoon);
     LM.map=m;$('map').parentNode.classList.add('real');$('locBtn').hidden=false;
-    renderMap();
+    renderMap();pinUI();loadPlaces();
     if(S.run)locate();
     else if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(q=>{if(q.state==='granted'){LM.ok=true;if($('s-run').classList.contains('on'))locate()}}).catch(()=>{});
   }catch(e){}
@@ -1078,7 +1104,46 @@ function onHere(c){
   if(LM.follow)centerHere(first);
   if(first)renderMap();
 }
-function centerHere(jump){const m=LM.map,z=jump?Math.max(m.getZoom(),16):m.getZoom(),q=m.project(LM.pos,z).add([0,110]);m.setView(m.unproject(q,z),z,{animate:!jump})}
+function viewAt(ll,z,anim){const m=LM.map,q=m.project(ll,z).add([0,110]);m.setView(m.unproject(q,z),z,{animate:!!anim})}
+function centerHere(jump){viewAt(LM.pos,jump?Math.max(LM.map.getZoom(),16):LM.map.getZoom(),!jump)}
+/* địa điểm thú vị */
+const PK={food:['Quán ăn','#f7962e','<path d="M4 11h16a8 7 0 0 1-16 0z" fill="#fff"/><path d="M9 3.5c-1 2 1 3 0 5M13.5 3.5c-1 2 1 3 0 5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>'],
+ drink:['Đồ uống','#b9773e','<path d="M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z" fill="#fff"/><path d="M16 10h1.5a2 2 0 0 1 0 4H16" stroke="#fff" stroke-width="1.8" fill="none"/>'],
+ water:['Nước uống','#4aa8ff','<path d="M12 3c3 4.5 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-6.5 6-11z" fill="#fff"/>'],
+ view:['Cảnh đẹp','#7b6cf6','<path d="M2 19l7-10 4 6 3-4 6 8z" fill="#fff"/><circle cx="17" cy="6" r="2.2" fill="#fff"/>'],
+ park:['Công viên','#2fb879','<circle cx="12" cy="9" r="6" fill="#fff"/><rect x="11" y="13" width="2.2" height="8" rx="1" fill="#fff"/>'],
+ other:['Khác','#f2668b','<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="#fff"/>']};
+LM.pins={};LM.layer=null;LM.plT=0;
+function pinUI(){if(!LM.map)return;$('pinBtn').hidden=!(CL.sb&&CL.uid)}
+function placeIcon(k){const K=PK[k]||PK.other;return L.divIcon({className:'pinwrap',html:`<span class="pin" style="--c:${K[1]}"><svg viewBox="0 0 24 24">${K[2]}</svg></span>`,iconSize:[30,36],iconAnchor:[4,34],popupAnchor:[11,-30]})}
+function placePop(x){
+  const K=PK[x.kind]||PK.other,mine=x.user_id===CL.uid;
+  const dist=LM.pos?hav({latitude:LM.pos[0],longitude:LM.pos[1]},{latitude:x.lat,longitude:x.lon}):null;
+  const dt=dist==null?'':dist<1000?' · cách '+Math.round(dist)+' m':' · cách '+km1(dist/1000)+' km';
+  const by=cleanCat({n:x.profiles&&x.profiles.name}).n;
+  return `<div class="pop"><b>${esc(x.name)}</b><span class="muted">${K[0]}${dt}</span>${x.note?`<p>${esc(x.note)}</p>`:''}<span class="muted">${mine?'Bạn ghim':'Ghim bởi '+esc(by)} · ${ago(Date.parse(x.created_at)||Date.now())}</span>
+  <div class="pa"><a href="https://www.google.com/maps/dir/?api=1&destination=${+x.lat},${+x.lon}" target="_blank" rel="noopener">Chỉ đường</a>${mine?`<button data-delplace="${+x.id}">Xoá ghim</button>`:''}</div></div>`;
+}
+async function loadPlaces(){
+  if(!LM.map||!CL.sb)return;
+  const b=LM.map.getBounds().pad(.3);
+  const {data,error}=await CL.sb.from('places').select('id,user_id,name,kind,note,lat,lon,created_at,profiles(name)')
+    .gte('lat',b.getSouth()).lte('lat',b.getNorth()).gte('lon',b.getWest()).lte('lon',b.getEast()).order('created_at',{ascending:false}).limit(200);
+  if(error||!Array.isArray(data))return;
+  if(!LM.layer)LM.layer=L.layerGroup().addTo(LM.map);
+  const open=Object.values(LM.pins).find(m=>m.isPopupOpen())?._pid;
+  LM.layer.clearLayers();LM.pins={};
+  data.forEach(x=>{if(!PK[x.kind]||!isFinite(x.lat)||!isFinite(x.lon))return;
+    const m=L.marker([x.lat,x.lon],{icon:placeIcon(x.kind),title:String(x.name).slice(0,40),keyboard:true}).bindPopup(()=>placePop(x),{maxWidth:260,autoPanPaddingTopLeft:[20,56],autoPanPaddingBottomRight:[20,240]});
+    m._pid=x.id;m.addTo(LM.layer);LM.pins[x.id]=m});
+  if(open&&LM.pins[open])LM.pins[open].openPopup();
+}
+function loadPlacesSoon(){clearTimeout(LM.plT);LM.plT=setTimeout(loadPlaces,350)}
+async function focusPlace(id,lat,lon){
+  if(!LM.map)return;LM.follow=false;$('locBtn').classList.remove('on');
+  LM.map.invalidateSize();viewAt([lat,lon],17,false);await loadPlaces();
+  const m=LM.pins[id];if(m)m.openPopup();else toast('Ghim này đã bị xoá');
+}
 let wake=null;
 async function keepAwake(on){
   try{if(on){if(!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}
@@ -1187,6 +1252,25 @@ function start(seed){
     <p class="small">Tính theo tuần từ thứ 2, nghỉ một hôm không sao cả.</p></div>
     <div class="card"><h2>Sao lưu mèo</h2><p class="muted" style="margin:8px 0 12px">${CL.sb?'Mã dự phòng, dùng khi không có mạng hoặc muốn chép mèo sang máy khác mà không cần tài khoản.':'Mèo chỉ lưu trên trình duyệt này. Sao chép mã để giữ mèo khi đổi máy hoặc lỡ xoá dữ liệu.'}</p><button class="btn small grape" data-b="copy">Sao chép mã sao lưu</button><textarea class="code" id="bkIn" placeholder="Dán mã sao lưu vào đây để khôi phục" aria-label="Mã sao lưu"></textarea><button class="btn small ghost" style="margin-top:8px" data-b="load">Khôi phục từ mã</button></div>
     <div class="card"><h2>Dữ liệu mẫu</h2><p class="muted" style="margin:8px 0 12px">Số bước, đồ ăn và nhật ký ban đầu là dữ liệu mẫu để xem thử.</p><div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn small ghost" data-b="skip">Thử bỏ qua 12 giờ</button><button class="btn small ghost" data-b="reset">Nuôi lại từ đầu</button></div></div>`,{t:'set'});
+  const pinSheet=ll=>openSheet(`<div class="row"><h2>Ghim địa điểm</h2><button class="chip" data-close>Huỷ</button></div>
+    <p class="muted" style="margin:6px 0 0">Mọi người dùng CatFit đều xem được ghim này. Đừng ghim nhà riêng hay nơi làm việc của bạn.</p>
+    <input class="note" id="plName" maxlength="40" placeholder="Tên chỗ, ví dụ: Bún chả cô Lan" aria-label="Tên địa điểm" style="margin-top:12px">
+    <div class="chips" style="margin-top:10px">${Object.entries(PK).map(([k,K],i)=>`<button class="chip kchip ${i?'':'on'}" data-pk="${k}" style="--c:${K[1]}"><i></i>${K[0]}</button>`).join('')}</div>
+    <input class="note" id="plNote" maxlength="140" placeholder="Ghi chú: món ngon, giờ mở cửa, chỗ để xe..." aria-label="Ghi chú" style="margin-top:10px">
+    <label class="attach" style="margin-top:10px"><input type="checkbox" id="plPost" checked> Đăng lên Bảng tin</label>
+    <div class="btns" style="margin-top:14px"><button class="btn ghost" data-close>Huỷ</button><button class="btn mint" data-b="pinsave">Ghim</button></div>`,{t:'pin',ll,kind:'food'});
+  const pinSave=async b=>{
+    const name=$('plName').value.trim().slice(0,40),note=$('plNote').value.trim().slice(0,140),post=$('plPost').checked,c=ctx;
+    if(!name){toast('Đặt tên cho địa điểm nhé');$('plName').focus();return}
+    if(b.disabled||!CL.sb)return;b.disabled=true;
+    try{
+      await pushNow();
+      const {data,error}=await CL.sb.from('places').insert({name,kind:c.kind,note:note||null,lat:c.ll[0],lon:c.ll[1]}).select('id').single();
+      if(error)throw error;
+      if(post){try{await cloudPost(('Ghim '+PK[c.kind][0].toLowerCase()+': '+name+(note?'. '+note:'')).slice(0,140),null,null,data.id)}catch(_){}}
+      closeSheet();toast(post?'Đã ghim và đăng lên Bảng tin':'Đã ghim '+name);await loadPlaces();if(LM.pins[data.id])LM.pins[data.id].openPopup();
+    }catch(e){b.disabled=false;toast(/nhanh/.test(String(e&&e.message))?'Ghim hơi nhanh, nghỉ chút rồi ghim tiếp nhé':'Chưa ghim được, kiểm tra mạng nhé')}
+  };
   feelSheet=h=>openSheet(`<h2>Buổi chạy thế nào?</h2><p class="muted" style="margin:6px 0 0">${h.min} phút · ${nf(h.steps)} bước. Ghi lại để sau này đọc, không bắt buộc.</p>
     <div class="chips" style="margin-top:12px">${FEELS.map((f,i)=>`<button class="chip ${h.feel===i?'on':''}" data-feel="${i}">${f}</button>`).join('')}</div>
     <input class="note" id="noteIn" maxlength="80" placeholder="Ghi chú, ví dụ: chạy cùng Lan quanh hồ" aria-label="Ghi chú" style="margin-top:12px" value="${esc(h.note||'')}">
@@ -1209,6 +1293,8 @@ function start(seed){
       if(nk>=0&&nk<=100&&Math.abs(nk-ctx.h.km)>.004){S.totalKm=Math.max(0,S.totalKm+nk-ctx.h.km);ctx.h.km=+nk.toFixed(2);msg=`Đã sửa quãng đường thành ${km2(ctx.h.km)} km`}
       save();render();closeSheet();toast(msg)}
     else if(d.b==='reg'||d.b==='login'||d.b==='logout')acctAct(d.b,b);
+    else if(d.pk){ctx.kind=d.pk;pick()}
+    else if(d.b==='pinsave')pinSave(b);
     else if(d.b==='copy'){const code=btoa(unescape(encodeURIComponent(JSON.stringify({...S,run:null}))));const ta=$('bkIn');ta.value=code;ta.select();
       const fb=()=>{try{if(document.execCommand('copy')){toast('Đã sao chép mã sao lưu');return}}catch(_){}toast('Mã đã hiện bên dưới, hãy sao chép')};
       navigator.clipboard?.writeText?navigator.clipboard.writeText(code).then(()=>toast('Đã sao chép mã sao lưu'),fb):fb()}
@@ -1245,7 +1331,8 @@ function start(seed){
   $('dress').addEventListener('click',wardrobe);
   $('accf').addEventListener('click',e=>{const b=e.target.closest('button');if(b){accF=b.dataset.f;renderShop()}});
   $('hist').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b&&S.hist[+b.dataset.edit])feelSheet(S.hist[+b.dataset.edit])});
-  $('feed').addEventListener('click',e=>{const b=e.target.closest('[data-like]');if(!b)return;const id=b.dataset.like;
+  $('feed').addEventListener('click',e=>{const pb=e.target.closest('[data-place]');if(pb){if(!LM.map){toast('Mở CatFit trên trình duyệt điện thoại để xem bản đồ');return}go('run');focusPlace(+pb.dataset.place,+pb.dataset.lat,+pb.dataset.lon);return}
+    const b=e.target.closest('[data-like]');if(!b)return;const id=b.dataset.like;
     if(id[0]==='c'&&CL.sb){const on=!CL.mylikes[id];if(on)CL.mylikes[id]=1;else delete CL.mylikes[id];renderFeed();cloudLike(id,on);return}
     if(S.liked[id])delete S.liked[id];else S.liked[id]=1;save();renderFeed()});
   $('compose').addEventListener('submit',e=>{e.preventDefault();const t=$('postIn').value.trim().slice(0,140);if(!t)return;
@@ -1262,6 +1349,14 @@ function start(seed){
   });
   $('openSet').addEventListener('click',settings);$('editGoal').addEventListener('click',settings);
   $('locBtn').addEventListener('click',locate);
+  const mc=$('map').parentNode,endPick=()=>mc.classList.remove('picking');
+  $('pinBtn').addEventListener('click',()=>{if(!CL.uid){toast('Cần kết nối mạng để ghim địa điểm');return}
+    mc.classList.add('picking');if(LM.pos){LM.follow=false;viewAt(LM.pos,Math.max(LM.map.getZoom(),17),true)}});
+  $('pickNo').addEventListener('click',endPick);
+  $('pickOk').addEventListener('click',()=>{const sz=LM.map.getSize(),ll=LM.map.containerPointToLatLng([sz.x/2,sz.y/2-110]);endPick();pinSheet([+ll.lat.toFixed(6),+ll.lng.toFixed(6)])});
+  mc.addEventListener('click',async e=>{const b=e.target.closest('[data-delplace]');if(!b||!CL.sb)return;
+    b.disabled=true;const {error}=await CL.sb.from('places').delete().eq('id',+b.dataset.delplace);if(error){b.disabled=false;toast('Chưa xoá được, thử lại nhé');return}
+    LM.map.closePopup();toast('Đã xoá ghim');loadPlaces();loadFeed()});
   $('goRun').addEventListener('click',()=>go('run'));$('rbGo').addEventListener('click',()=>go('run'));
   $('toy').addEventListener('click',()=>{
     if(S.rest){toast('Mèo đang nghỉ, để mèo ngủ nhé');return}
