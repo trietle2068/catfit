@@ -308,6 +308,15 @@ h2.sec{margin:20px 4px 0;font-size:18px}
 .locbtn{position:absolute;right:12px;top:40px;z-index:500;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#24304f;display:grid;place-items:center;box-shadow:0 2px 8px rgba(36,48,79,.18);cursor:pointer}
 .locbtn.on{color:#4aa8ff}
 .pinbtn{top:92px;color:#f7962e}
+.planbtn{top:144px;color:var(--grape)}
+.pinbtn[hidden]+.planbtn{top:92px}
+.plancard{margin-top:12px;background:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 0 0 1.5px var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.plancard[hidden]{display:none}
+.plancard b{font:800 20px/1.1 'Baloo 2'}
+.plancard .muted{font-size:12px}
+.plancard .acts2{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.plancard .dots{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:700;color:var(--ink2)}
+.plancard .dots i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .pinwrap{background:none!important;border:0!important}
 .pin{display:grid;place-items:center;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:3px solid #fff;box-shadow:0 3px 8px rgba(36,48,79,.3)}
 .pin svg{width:18px;height:18px;transform:rotate(45deg)}
@@ -457,7 +466,8 @@ form.compose .btn{height:48px;width:56px;padding:0;display:grid;place-items:cent
       <span class="maptag" id="maptag"></span>
       <button class="locbtn" id="locBtn" hidden aria-label="Về vị trí của tôi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
       <button class="locbtn pinbtn" id="pinBtn" hidden aria-label="Ghim địa điểm thú vị"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z" fill="currentColor"/><path d="M12 6v6M9 9h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-      <svg class="pickx" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2a12 12 0 0 1 12 12c0 9-12 24-12 24S8 23 8 14A12 12 0 0 1 20 2z" fill="#f7962e" stroke="#fff" stroke-width="3"/><circle cx="20" cy="14" r="4.5" fill="#fff"/></svg>
+      <button class="locbtn planbtn" id="planBtn" hidden aria-label="Lên lộ trình: chọn điểm đầu, điểm cuối"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.6"/><circle cx="18" cy="6" r="2.6"/><path d="M8.5 17.2c5-1 1.5-6.5 6-9" stroke-dasharray="2.2 2.6"/></svg></button>
+      <svg class="pickx" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2a12 12 0 0 1 12 12c0 9-12 24-12 24S8 23 8 14A12 12 0 0 1 20 2z" fill="var(--pk,#f7962e)" stroke="#fff" stroke-width="3"/><circle cx="20" cy="14" r="4.5" fill="#fff"/></svg>
       <div class="pickbar" id="pickbar"><span>Kéo bản đồ tới đúng chỗ muốn ghim</span><button class="chip" id="pickNo">Huỷ</button><button class="btn small" id="pickOk">Chọn chỗ này</button></div>
       <div class="runpanel">
         <svg class="runcat" viewBox="-130 -170 260 300" id="runcat"></svg>
@@ -465,6 +475,7 @@ form.compose .btn{height:48px;width:56px;padding:0;display:grid;place-items:cent
         <div class="rp2"><span><b id="rSteps">0</b> <span id="rStepsL">bước</span></span><span><b id="rPace">--:--</b> phút/km</span></div>
       </div>
     </div>
+    <div class="plancard" id="planCard" hidden></div>
     <div class="btns" id="runbtns" style="margin-top:16px"></div>
     <p class="small" id="runnote" style="text-align:center"></p>
     <div class="card"><h2>Tổng kết</h2><div class="ins" id="runsum"></div><p class="small">Chạy xong có thể sửa lại quãng đường nếu GPS đo lệch, để mèo được tính đúng phần ăn.</p></div>
@@ -709,6 +720,7 @@ function load(seed){
 function migrate(){
   const D={goal:50000,runsGoal:3,wish:null,reward:null,gift:{d:'',n:0},auto:true,rest:false,love:0,bank:0,full:60,totalKm:0,fed:0,pose:null,run:null};
   for(const k in D)if(S[k]===undefined)S[k]=D[k];
+  if(S.plan&&!(Array.isArray(S.plan.pt)&&S.plan.pt.length>1&&Array.isArray(S.plan.a)&&Array.isArray(S.plan.b)&&typeof S.plan.km==='number'))S.plan=null;
   if(!Array.isArray(S.hist))S.hist=[];S.hist=S.hist.filter(h=>h&&typeof h.km==='number'&&typeof h.d==='number');
   if(!S.days||typeof S.days!=='object')S.days={};
   if(!S.food||typeof S.food!=='object')S.food={};FK.forEach(k=>S.food[k]=Math.max(0,+S.food[k]||0));
@@ -832,7 +844,7 @@ function renderRun(){
   $('rDist').textContent=km2(dist);$('rDistL').textContent=r&&r.gps?'km (GPS)':'km (ước tính từ bước)';
   $('rTime').textContent=fmtT(ms);
   const pace=dist>.05?ms/60000/dist:0;$('rPace').textContent=pace?Math.floor(pace)+':'+String(Math.round((pace%1)*60)).padStart(2,'0'):'--:--';
-  renderMap();renderRunSum();renderBanner();
+  renderMap();renderRunSum();renderBanner();renderPlan();
   $('rstate').textContent=!r?'Sẵn sàng':r.paused?'Đang tạm dừng':'Đang chạy';
   const b=!r?'<button class="btn" data-a="start">Bắt đầu</button>':r.paused?'<button class="btn mint" data-a="resume">Tiếp tục</button><button class="btn" data-a="stop">Kết thúc</button>':'<button class="btn sun" data-a="pause">Tạm dừng</button><button class="btn" data-a="stop">Kết thúc</button>';
   if($('runbtns').dataset.k!==b){$('runbtns').innerHTML=b;$('runbtns').dataset.k=b}
@@ -1113,7 +1125,7 @@ async function initMap(){
     m.on('dragstart',()=>{LM.follow=false;$('locBtn').classList.remove('on')});
     m.on('moveend',loadPlacesSoon);
     LM.map=m;$('map').parentNode.classList.add('real');$('locBtn').hidden=false;
-    renderMap();pinUI();loadPlaces();
+    renderMap();pinUI();drawPlan(false);loadPlaces();
     if(S.run)locate();
     else if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(q=>{if(q.state==='granted'){LM.ok=true;if($('s-run').classList.contains('on'))locate()}}).catch(()=>{});
   }catch(e){}
@@ -1141,7 +1153,39 @@ const PK={food:['Quán ăn','#f7962e','<path d="M4 11h16a8 7 0 0 1-16 0z" fill="
  park:['Công viên','#2fb879','<circle cx="12" cy="9" r="6" fill="#fff"/><rect x="11" y="13" width="2.2" height="8" rx="1" fill="#fff"/>'],
  other:['Khác','#f2668b','<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="#fff"/>']};
 LM.pins={};LM.layer=null;LM.plT=0;
-function pinUI(){if(!LM.map)return;$('pinBtn').hidden=!(CL.sb&&CL.uid)}
+function pinUI(){if(!LM.map)return;$('pinBtn').hidden=!(CL.sb&&CL.uid);$('planBtn').hidden=false}
+/* lộ trình: chọn điểm đầu, điểm cuối, tìm đường đi bộ theo phố */
+const ROUTER='https://routing.openstreetmap.de/routed-foot/route/v1/foot/';
+function pathKm(pts){let d=0;for(let i=1;i<pts.length;i++)d+=hv(pts[i-1],pts[i]);return d/1000}
+async function findRoute(a,b){
+  try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
+    const r=await fetch(`${ROUTER}${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`,{signal:ac.signal});clearTimeout(to);
+    const j=await r.json(),g=j&&j.routes&&j.routes[0];
+    if(g&&g.geometry&&g.geometry.coordinates.length>1){const pt=g.geometry.coordinates.map(([lo,la])=>[+la.toFixed(6),+lo.toFixed(6)]);return{pt:simplify(pt,400),km:+(g.distance/1000).toFixed(2),road:true}}
+  }catch(_){}
+  return{pt:[a,b],km:+(hv(a,b)/1000).toFixed(2),road:false}}
+function planLeft(){ // km còn lại tới đích, tính từ điểm gần nhất trên lộ trình
+  const P=S.plan;if(!P||!LM.pos)return null;let bi=0,bd=1e9;
+  P.pt.forEach((q,i)=>{const d=hv(q,LM.pos);if(d<bd){bd=d;bi=i}});
+  return{km:pathKm([LM.pos,...P.pt.slice(bi+1)]),off:bd>80}}
+function drawPlan(fit){
+  if(!LM.map)return;const P=S.plan;
+  if(!LM.pl){LM.pl=L.polyline([],{color:'#7b6cf6',weight:5,opacity:.85,dashArray:'2 10',lineCap:'round',interactive:false});
+    LM.pa=L.circleMarker([0,0],{radius:8,color:'#fff',weight:3,fillColor:'#3ecf8e',fillOpacity:1,interactive:false});
+    LM.pb=L.marker([0,0],{interactive:false,icon:L.divIcon({className:'pinwrap',html:'<span class="pin" style="--c:#7b6cf6"><svg viewBox="0 0 24 24"><path d="M7 21V4m0 1h10l-2 3.5 2 3.5H7" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></span>',iconSize:[30,36],iconAnchor:[4,34]})})}
+  if(!P){[LM.pl,LM.pa,LM.pb].forEach(x=>x.remove());renderPlan();return}
+  LM.pl.setLatLngs(P.pt).addTo(LM.map);LM.pa.setLatLng(P.a).addTo(LM.map);LM.pb.setLatLng(P.b).addTo(LM.map);
+  if(fit){LM.follow=false;$('locBtn').classList.remove('on');LM.map.fitBounds(L.latLngBounds(P.pt),{paddingTopLeft:[40,70],paddingBottomRight:[40,250],maxZoom:17})}
+  renderPlan()}
+function renderPlan(){
+  const P=S.plan,el=$('planCard');el.hidden=!P;if(!P)return;
+  const lf=S.run?planLeft():null;
+  const h=`<div><span class="muted">Lộ trình${P.road?' theo đường đi bộ':' (đường thẳng)'}</span><br><b>${km2(P.km)} km</b></div>
+    <div style="text-align:right">${lf?`<span class="muted">Còn tới đích</span><br><b>${km2(lf.km)} km</b>`:`<span class="dots"><i style="background:#3ecf8e"></i>Đầu <i style="background:#7b6cf6"></i>Cuối</span>`}</div>
+    ${lf&&lf.off?'<span class="muted" style="grid-column:1/-1">Bạn đang lệch khỏi lộ trình</span>':''}
+    <div class="acts2"><button class="chip" data-p="redo">Chọn lại điểm</button><button class="chip" data-p="flip">Đảo chiều</button><button class="chip" data-p="fit">Xem cả lộ trình</button><button class="chip" data-p="del">Xoá</button></div>`;
+  if(el.dataset.k!==h){el.innerHTML=h;el.dataset.k=h}}
+
 function placeIcon(k){const K=PK[k]||PK.other;return L.divIcon({className:'pinwrap',html:`<span class="pin" style="--c:${K[1]}"><svg viewBox="0 0 24 24">${K[2]}</svg></span>`,iconSize:[30,36],iconAnchor:[4,34],popupAnchor:[11,-30]})}
 function placePop(x){
   const K=PK[x.kind]||PK.other,mine=x.user_id===CL.uid;
@@ -1396,11 +1440,28 @@ function start(seed){
   });
   $('openSet').addEventListener('click',settings);$('editGoal').addEventListener('click',settings);
   $('locBtn').addEventListener('click',locate);
-  const mc=$('map').parentNode,endPick=()=>mc.classList.remove('picking');
+  const mc=$('map').parentNode;let pickMode='pin',planA=null;
+  const endPick=()=>{mc.classList.remove('picking');mc.style.removeProperty('--pk');pickMode='pin'};
+  const pickTxt=t=>{$('pickbar').firstElementChild.textContent=t};
+  const startPlan=()=>{if(!LM.map)return;pickMode='a';planA=null;mc.style.setProperty('--pk','#3ecf8e');pickTxt('Kéo bản đồ tới điểm bắt đầu');$('pickOk').textContent='Đặt điểm đầu';mc.classList.add('picking');if(LM.pos){LM.follow=false;$('locBtn').classList.remove('on');viewAt(LM.pos,Math.max(LM.map.getZoom(),16),true)}};
+  $('planBtn').addEventListener('click',startPlan);
+  $('planCard').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||!S.plan)return;const k=b.dataset.p;
+    if(k==='redo')startPlan();
+    else if(k==='flip'){const P=S.plan;S.plan={...P,a:P.b,b:P.a,pt:P.pt.slice().reverse()};save();drawPlan(false);toast('Đã đảo chiều lộ trình')}
+    else if(k==='fit'){go('run');drawPlan(true)}
+    else if(k==='del'){S.plan=null;save();drawPlan(false);toast('Đã xoá lộ trình')}});
   $('pinBtn').addEventListener('click',()=>{if(!CL.uid){toast('Cần kết nối mạng để ghim địa điểm');return}
-    mc.classList.add('picking');if(LM.pos){LM.follow=false;viewAt(LM.pos,Math.max(LM.map.getZoom(),17),true)}});
-  $('pickNo').addEventListener('click',endPick);
-  $('pickOk').addEventListener('click',()=>{const sz=LM.map.getSize(),ll=LM.map.containerPointToLatLng([sz.x/2,sz.y/2-110]);endPick();pinSheet([+ll.lat.toFixed(6),+ll.lng.toFixed(6)])});
+    endPick();pickTxt('Kéo bản đồ tới đúng chỗ muốn ghim');$('pickOk').textContent='Chọn chỗ này';mc.classList.add('picking');if(LM.pos){LM.follow=false;viewAt(LM.pos,Math.max(LM.map.getZoom(),17),true)}});
+  $('pickNo').addEventListener('click',()=>{const was=pickMode;endPick();if(was!=='pin')drawPlan(false)});
+  $('pickOk').addEventListener('click',async()=>{const sz=LM.map.getSize(),ll=LM.map.containerPointToLatLng([sz.x/2,sz.y/2-110]),q=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];
+    if(pickMode==='a'){planA=q;pickMode='b';mc.style.setProperty('--pk','#7b6cf6');pickTxt('Giờ kéo tới điểm kết thúc');$('pickOk').textContent='Đặt điểm cuối';
+      if(!LM.pl)drawPlan(false);LM.pa&&LM.pa.setLatLng(q).addTo(LM.map);return}
+    if(pickMode==='b'){const a=planA;if(hv(a,q)<20){toast('Điểm cuối gần điểm đầu quá, kéo xa thêm chút nhé');return}
+      const ok=$('pickOk');ok.disabled=true;ok.textContent='Đang tìm đường…';
+      const r=await findRoute(a,q);ok.disabled=false;endPick();
+      S.plan={a,b:q,pt:r.pt,km:r.km,road:r.road,t:Date.now()};save();drawPlan(true);
+      toast(r.road?`Lộ trình ${km2(r.km)} km theo đường đi bộ`:'Chưa tìm được đường, tạm nối thẳng hai điểm');return}
+    endPick();pinSheet(q)});
   mc.addEventListener('click',async e=>{const b=e.target.closest('[data-delplace]');if(!b||!CL.sb)return;
     b.disabled=true;const {error}=await CL.sb.from('places').delete().eq('id',+b.dataset.delplace);if(error){b.disabled=false;toast('Chưa xoá được, thử lại nhé');return}
     LM.map.closePopup();toast('Đã xoá ghim');loadPlaces();loadFeed()});
