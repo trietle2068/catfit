@@ -387,6 +387,25 @@ h2.sec{margin:20px 4px 0;font-size:18px}
 .feed li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:12px 0;border-top:2px dashed var(--line)}
 .feed li:first-child{border-top:0}
 .feed .ava{width:44px;height:44px;background:#fff1e0;border-radius:14px}
+.handle{font:700 12px Nunito;color:var(--ink2);margin-left:4px}
+.feed li.empty,.board li.empty{display:block;color:var(--ink2);font-weight:600}
+.chips.mini{gap:6px;margin:0}.chips.mini .chip{padding:4px 10px;font-size:12px}
+.lockbox{margin-top:10px;background:#fff4e6;border-radius:16px;padding:12px 14px}
+.lockbox p{margin:0 0 10px;font-weight:600;font-size:14px}
+.fr-me{margin:4px 0 0;font-size:13px;color:var(--ink2)}
+.fr-me b{color:var(--ink)}
+.frsearch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}
+.frsearch input{font:700 16px Nunito;height:44px;border-radius:14px;border:2px solid var(--line);padding:0 12px;width:100%;color:var(--ink);background:#fff}
+.frsearch input:focus{outline:none;border-color:var(--coral)}
+.frlist{list-style:none;margin:8px 0 0;padding:0}
+.frlist li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:2px dashed var(--line)}
+.frlist li:first-child{border-top:0}
+.frlist svg.av{width:40px;height:40px;background:#fff1e0;border-radius:12px}
+.frlist .nm{min-width:0}.frlist .nm b{display:block;font:800 15px 'Baloo 2';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frlist .nm span{font-size:12px;color:var(--ink2)}
+.frlist .act2{display:flex;gap:6px}
+.frlist .on{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mint);margin-right:4px}
+.frh{margin:14px 0 0;font:800 14px 'Baloo 2';color:var(--ink2)}
 .feed b{font:800 15px "Baloo 2"}
 .feed p{margin:2px 0 0;font-weight:600;font-size:15px;overflow-wrap:anywhere}
 .runchip{display:inline-flex;align-items:center;gap:4px;background:#fff1e0;color:var(--coral-d);font:800 13px "Baloo 2";border-radius:99px;padding:2px 10px;margin-top:6px}
@@ -394,6 +413,7 @@ h2.sec{margin:20px 4px 0;font-size:18px}
 .like{border:0;background:none;display:inline-flex;align-items:center;gap:4px;font:800 13px "Baloo 2";color:var(--ink2);cursor:pointer;padding:6px 0 0;margin-left:8px}
 .like svg{width:16px;height:16px;opacity:.35}
 .like.on{color:#ff5c8a}.like.on svg{opacity:1}
+form.compose[hidden],.attach[hidden]{display:none}
 form.compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}
 form.compose input{font:700 16px Nunito;height:48px;border-radius:16px;border:2px solid var(--line);padding:0 14px;width:100%;color:var(--ink);background:#fff}
 form.compose input:focus{outline:none;border-color:var(--coral)}
@@ -533,15 +553,17 @@ form.compose .btn{height:48px;width:56px;padding:0;display:grid;place-items:cent
       <ul class="feed" id="feed"></ul>
     </div>
     <div class="card">
-      <h2>Bảng xếp hạng hôm nay</h2>
+      <h2>Ghi lại điều thú vị</h2>
+      <div id="composeLock" hidden></div>
+      <form class="compose" id="compose"><input id="postIn" maxlength="140" placeholder="Hôm nay chạy có gì vui?" aria-label="Viết bài" required><button class="btn small" type="submit" aria-label="Đăng bài"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 11.5 21 3l-6.5 18-3-7.5z" fill="#fff"/></svg></button></form>
+      <label class="attach" id="postRunL"><input type="checkbox" id="postRun" checked> Kèm buổi chạy gần nhất</label>
+    </div>
+    <div class="card" id="friendsCard"></div>
+    <div class="card">
+      <div class="row"><h2>Xếp hạng hôm nay</h2><div class="chips mini" id="boardTab"><button class="chip" data-bt="fr">Bạn bè</button><button class="chip" data-bt="all">Mọi người</button></div></div>
       <ul class="board" id="board" style="margin-top:8px"></ul>
     </div>
-    <div class="card">
-      <h2>Ghi lại điều thú vị</h2>
-      <form class="compose" id="compose"><input id="postIn" maxlength="140" placeholder="Hôm nay chạy có gì vui?" aria-label="Viết bài" required><button class="btn small" type="submit" aria-label="Đăng bài"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 11.5 21 3l-6.5 18-3-7.5z" fill="#fff"/></svg></button></form>
-      <label class="attach"><input type="checkbox" id="postRun" checked> Kèm buổi chạy gần nhất</label>
-    </div>
-    <h2 class="sec">Mèo đang online</h2>
+    <h2 class="sec">Sân chơi bạn bè</h2>
     <div class="yard" id="yard">
       <svg class="bgs" viewBox="0 0 440 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <rect width="440" height="400" fill="url(#sky)"/>
@@ -993,17 +1015,13 @@ function hearts(el,n){const w=el.getBoundingClientRect?el:null;for(let i=0;i<n;i
 
 /* ---------- sân chơi ---------- */
 let ROOM=null,peers=[],myPeer=null,lastPres='';
-const SAMPLE_POSTS=(()=>{const t=Date.now();return[
- {id:'s1',n:'Bơ',c:'grey',w:{head:'beanie'},t:'Sáng nay chạy 5 km quanh hồ, gió mát cực. Bơ được ăn cá rồi!',km:5.2,min:31,at:t-2*H,likes:12},
- {id:'s2',n:'Mun',c:'black',w:{face:'glasses'},t:'Lần đầu chạy được 10 km không nghỉ, chân run nhưng vui lắm',km:10,min:63,at:t-7*H,likes:24},
- {id:'s3',n:'Sữa',c:'cream',w:{neck:'scarf'},t:'Trời lạnh vẫn ra đi bộ, ai rủ mai chạy cùng không?',at:t-27*H,likes:7}]})();
 let liveFeed=[];
 function ago(t){const m=Math.round((Date.now()-t)/60000);return m<1?'vừa xong':m<60?m+' phút trước':m<1440?Math.round(m/60)+' giờ trước':new Date(t).toLocaleDateString('vi-VN',{day:'numeric',month:'numeric'})}
 function renderFeed(){
-  const cp=CL.posts||[];const all=[...cp,...S.posts.map(p=>({...p,n:S.name,c:S.coat,w:S.wear,me:1})),...liveFeed,...(cp.length>=3?[]:SAMPLE_POSTS)].sort((a,b)=>b.at-a.at).slice(0,14);
-  setH($('feed'),all.map(p=>{const lk=p.cid?!!CL.mylikes[p.id]:!!S.liked[p.id];return `<li><svg class="ava" viewBox="-110 -150 220 200">${catSVG({coat:p.c,mood:'happy',wear:p.w||{}})}</svg><div><div class="row"><b>${esc(p.n)}${p.me?' (bạn)':''}</b><span class="muted" style="font-size:12px">${ago(p.at)}</span></div><p>${esc(p.t)}</p>${p.km?`<span class="runchip"><svg viewBox="0 0 32 32"><use href="#runI"/></svg>${esc(km2(p.km))} km${p.min?' · '+esc(p.min)+' phút':''}</span>`:''}${p.pl?`<button class="runchip plchip" data-place="${p.pl.id}" data-lat="${p.pl.lat}" data-lon="${p.pl.lon}"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.6" fill="#fff1e0"/></svg>${esc(p.pl.name)}</button>`:''}<button class="like ${lk?'on':''}" data-like="${esc(p.id)}" aria-label="Thích"><svg viewBox="0 0 32 32"><use href="#heartF"/></svg>${(p.likes||0)+(lk?1:0)}</button></div></li>`}).join(''));
+  const all=[...(CL.posts||[]),...liveFeed].sort((a,b)=>b.at-a.at).slice(0,20);
+  if(!all.length){setH($('feed'),`<li class="empty">${CL.sb||ROOM?'Chưa có bài nào. Chạy xong hãy kể cho mọi người nghe nhé.':'Cần kết nối mạng để xem bảng tin.'}</li>`);return}
+  setH($('feed'),all.map(p=>{const lk=!!CL.mylikes[p.id];return `<li><svg class="ava" viewBox="-110 -150 220 200">${catSVG({coat:p.c,mood:'happy',wear:p.w||{}})}</svg><div><div class="row"><span><b>${esc(p.n)}${p.me?' (bạn)':''}</b>${p.h?`<span class="handle">@${esc(p.h)}</span>`:''}${p.fr?'<span class="handle">· bạn bè</span>':''}</span><span class="muted" style="font-size:12px">${ago(p.at)}</span></div><p>${esc(p.t)}</p>${p.km?`<span class="runchip"><svg viewBox="0 0 32 32"><use href="#runI"/></svg>${esc(km2(p.km))} km${p.min?' · '+esc(p.min)+' phút':''}</span>`:''}${p.pl?`<button class="runchip plchip" data-place="${p.pl.id}" data-lat="${p.pl.lat}" data-lon="${p.pl.lon}"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z" fill="currentColor"/><circle cx="12" cy="9" r="2.6" fill="#fff1e0"/></svg>${esc(p.pl.name)}</button>`:''}${p.cid?`<button class="like ${lk?'on':''}" data-like="${esc(p.id)}" aria-label="Thích"><svg viewBox="0 0 32 32"><use href="#heartF"/></svg>${(p.likes||0)+(lk?1:0)}</button>`:''}</div></li>`}).join(''));
 }
-const SAMPLE_MATES=[{n:'Bơ',c:'grey',w:{head:'beanie'},p:'walk',s:5230},{n:'Mun',c:'black',w:{face:'glasses'},p:'sit',s:8120},{n:'Sữa',c:'cream',w:{neck:'scarf'},p:'sleep',s:2140}];
 function cleanCat(x){ // dữ liệu từ người khác: kiểm tra từng trường
   if(!x||typeof x!=='object')return null;
   const w={};for(const s of ['body','head','face','neck']){const id=x.w&&x.w[s];if(typeof id==='string'&&ITEM[id]&&ITEM[id].slot===s)w[s]=id}
@@ -1014,17 +1032,41 @@ function pushPresence(){
   if(!ROOM)return;const c=myCat(),j=JSON.stringify(c);if(j===lastPres)return;lastPres=j;
   ROOM.presence({cat:c}).catch(()=>{});
 }
+const realUser=()=>!!(CL.sb&&CL.uid&&!CL.anon);
+const okHandle=h=>typeof h==='string'&&/^[a-z0-9_]{3,20}$/.test(h)?h:'';
+let boardTab=null;
 function renderPlay(){
-  renderFeed();
-  const others=peers.map(p=>({peer:p.peer,...cleanCat(p.presence&&p.presence.cat)})).filter(x=>x.n);
-  const sampleMode=!others.length;
-  const list=[{me:1,...myCat()},...(sampleMode?SAMPLE_MATES.map(x=>({...x,sample:1})):others)];
+  renderFeed();renderFriends();
+  const lock=!realUser()&&!ROOM;
+  $('compose').hidden=lock;$('postRunL').hidden=lock;$('composeLock').hidden=!lock;
+  if(lock)setH($('composeLock'),`<div class="lockbox"><p>${CL.sb?'Tạo tài khoản để đăng bài, thả tim, ghim địa điểm và kết bạn. Mọi chia sẻ trên CatFit đều đến từ người dùng thật đã đăng ký.':'Cần kết nối mạng để chia sẻ với mọi người.'}</p>${CL.sb?'<button class="btn small grape" data-acct>Tạo tài khoản</button>':''}</div>`);
+  const fr=CL.fr?CL.fr.list:[];
+  const others=ROOM?peers.map(p=>({peer:p.peer,...cleanCat(p.presence&&p.presence.cat)})).filter(x=>x.n):fr.slice(0,7).map(f=>({uid:f.uid,n:f.n,c:f.c,w:f.w,p:f.on?'walk':'sit',s:f.s}));
+  const list=[{me:1,...myCat()},...others];
   const spots=[[50,40],[22,8],[78,12],[30,62],[72,60],[50,2],[14,40],[86,40]];
-  setH($('mates'),list.slice(0,8).map((c,i)=>{const [x,y]=spots[i];return `<button class="mate" data-peer="${c.peer?esc(c.peer):''}" data-name="${esc(c.n)}" data-i="${i}" style="left:${x}%;bottom:${y+4}%;z-index:${100-y}" aria-label="Gửi tim cho ${esc(c.n)}"><svg viewBox="-130 -170 260 300">${catSVG({coat:c.c,mood:c.p==='sleep'?'ok':'happy',wear:c.w,pose:c.p,cls:c.p==='walk'?'':'breath'})}</svg><span class="tag ${c.me?'me':''}">${esc(c.me?c.n+' (bạn)':c.n)}</span></button>`}).join(''));
-  const sorted=(CL.board?[{me:1,...myCat()},...CL.board.filter(x=>!x.me)]:list).sort((a,b)=>b.s-a.s).slice(0,10);
-  setH($('board'),sorted.map((c,i)=>`<li><span class="rk">${i+1}</span><svg viewBox="-110 -150 220 200">${catSVG({coat:c.c,mood:'happy',wear:c.w})}</svg><span><b>${esc(c.me?c.n+' (bạn)':c.n)}</b>${c.sample?'<br><span class="muted">mèo mẫu</span>':''}</span><span class="price" style="font:800 16px 'Baloo 2'"><svg viewBox="0 0 32 32" width="18" height="18"><use href="#stepI"/></svg>${nf(c.s)}</span></li>`).join(''));
+  setH($('mates'),list.slice(0,8).map((c,i)=>{const [x,y]=spots[i];return `<button class="mate" data-peer="${c.peer?esc(c.peer):''}" data-uid="${c.uid?esc(c.uid):''}" data-name="${esc(c.n)}" data-i="${i}" style="left:${x}%;bottom:${y+4}%;z-index:${100-y}" aria-label="${c.me?'Mèo của bạn':'Gửi quà cho '+esc(c.n)}"><svg viewBox="-130 -170 260 300">${catSVG({coat:c.c,mood:c.p==='sleep'?'ok':'happy',wear:c.w,pose:c.p,cls:c.p==='walk'?'':'breath'})}</svg><span class="tag ${c.me?'me':''}">${esc(c.me?c.n+' (bạn)':c.n)}</span></button>`}).join(''));
+  if(boardTab===null&&CL.fr)boardTab=fr.length?'fr':'all';
+  const bt=boardTab||'all';$('boardTab').querySelectorAll('[data-bt]').forEach(b=>b.classList.toggle('on',b.dataset.bt===bt));
+  const meRow={me:1,...myCat(),h:CL.anon?'':CL.user};
+  const rows=bt==='fr'?[meRow,...fr.map(f=>({n:f.n,c:f.c,w:f.w,s:f.s,h:f.h}))]:[...(CL.board||[]).filter(x=>!x.me),...(realUser()?[meRow]:[])];
+  const sorted=rows.filter(c=>c.me||c.s>0).sort((a,b)=>b.s-a.s).slice(0,10);
+  setH($('board'),sorted.length?sorted.map((c,i)=>`<li><span class="rk">${i+1}</span><svg viewBox="-110 -150 220 200">${catSVG({coat:c.c,mood:'happy',wear:c.w})}</svg><span><b>${esc(c.me?c.n+' (bạn)':c.n)}</b>${c.h?`<br><span class="muted">@${esc(c.h)}</span>`:''}</span><span class="price" style="font:800 16px 'Baloo 2'"><svg viewBox="0 0 32 32" width="18" height="18"><use href="#stepI"/></svg>${nf(c.s)}</span></li>`).join(''):`<li class="empty">${bt==='fr'?'Kết bạn để cùng đua bước mỗi ngày.':'Hôm nay chưa ai có bước chạy.'}</li>`);
   $('live').classList.toggle('on',!!(ROOM||CL.sb));$('live').lastElementChild.textContent=ROOM?`${others.length+1} mèo đang online`:CL.sb?'Trực tuyến':'Ngoại tuyến';
-  $('playnote').textContent=sampleMode&&CL.sb&&!ROOM?'Bơ, Mun, Sữa ở sân chơi là mèo mẫu, chạm thử để xem cách gửi quà. Bảng tin và bảng xếp hạng phía trên là của người dùng thật.':sampleMode?(ROOM?'Chưa có ai khác online. Mèo Bơ, Mun, Sữa là mèo mẫu, khi bạn bè mở CatFit cùng lúc thì mèo của họ hiện ở đây.':'Bơ, Mun, Sữa là mèo mẫu, chạm thử để xem cách gửi quà. Sân chơi trực tuyến hoạt động khi mở CatFit trên claude.ai bằng tài khoản được chia sẻ.'):'Chạm vào mèo của bạn bè để gửi tim, lời cổ vũ hoặc tặng cá.';
+  $('playnote').textContent=ROOM?(others.length?'Chạm vào mèo của bạn bè để gửi tim, lời cổ vũ hoặc tặng cá.':'Chưa có ai khác online.'):!realUser()?'Tạo tài khoản và kết bạn để mèo của bạn bè đến chơi ở đây.':fr.length?'Chạm vào mèo của bạn bè để gửi tim, lời cổ vũ hoặc tặng cá. Mèo đang đi là bạn vừa hoạt động trong 10 phút qua.':'Chưa có bạn bè nào. Tìm bạn theo tên đăng nhập ở khung Bạn bè phía trên.';
+}
+function frRow(f,btns){return `<li><svg class="av" viewBox="-110 -150 220 200">${catSVG({coat:f.c,mood:'happy',wear:f.w})}</svg><span class="nm"><b>${esc(f.n)}</b><span>${f.on?'<i class="on"></i>':''}@${esc(f.h)}${f.s?' · '+nf(f.s)+' bước hôm nay':''}</span></span><span class="act2">${btns}</span></li>`}
+function renderFriends(){
+  const el=$('friendsCard');let h='<div class="row"><h2>Bạn bè</h2>'+(CL.fr&&CL.fr.inc.length?`<span class="pill" style="background:var(--coral);color:#fff">${CL.fr.inc.length} lời mời</span>`:'')+'</div>';
+  if(!realUser()){h+=`<div class="lockbox"><p>${CL.sb?'Sau khi tạo tài khoản, bạn có thể tìm bạn bè theo tên đăng nhập, gửi lời mời kết bạn và gửi quà cho mèo của nhau.':'Cần kết nối mạng để kết bạn.'}</p>${CL.sb?'<button class="btn small grape" data-acct>Tạo tài khoản</button>':''}</div>`}
+  else{const F=CL.fr||{list:[],inc:[],out:[]},Q=CL.frq;
+    h+=`<p class="fr-me">Tên của bạn: <b>@${esc(CL.user)}</b>. Gửi tên này cho bạn bè để họ tìm bạn.</p>
+    <form class="frsearch" id="frForm"><input id="frQ" maxlength="20" placeholder="Tìm theo tên đăng nhập" aria-label="Tìm bạn theo tên đăng nhập" autocapitalize="none" autocomplete="off" spellcheck="false" value="${esc(Q?Q.q:'')}"><button class="btn small" type="submit">Tìm</button></form>`;
+    if(Q){const st=f=>F.list.some(x=>x.uid===f.uid)?'<span class="muted">Bạn bè</span>':F.out.some(x=>x.uid===f.uid)?'<span class="muted">Đã gửi</span>':F.inc.some(x=>x.uid===f.uid)?`<button class="chip" data-fa="${esc(f.uid)}">Đồng ý</button>`:`<button class="chip" data-fadd="${esc(f.uid)}">Kết bạn</button>`;
+      h+=Q.busy?'<p class="small">Đang tìm…</p>':Q.res===null?'<p class="small">Chưa tìm được, kiểm tra mạng nhé.</p>':Q.res.length?`<ul class="frlist">${Q.res.map(f=>frRow(f,st(f))).join('')}</ul>`:'<p class="small">Không thấy ai có tên này.</p>'}
+    if(F.inc.length)h+=`<p class="frh">Lời mời kết bạn</p><ul class="frlist">${F.inc.map(f=>frRow(f,`<button class="chip" data-fa="${esc(f.uid)}">Đồng ý</button><button class="chip" data-fx="${esc(f.uid)}">Bỏ qua</button>`)).join('')}</ul>`;
+    if(F.out.length)h+=`<p class="frh">Đang chờ đồng ý</p><ul class="frlist">${F.out.map(f=>frRow(f,`<button class="chip" data-fx="${esc(f.uid)}">Huỷ</button>`)).join('')}</ul>`;
+    h+=`<p class="frh">Bạn bè (${F.list.length})</p>`+(F.list.length?`<ul class="frlist">${F.list.map(f=>frRow(f,`<button class="linkb" data-fx="${esc(f.uid)}" data-unf="1">Huỷ kết bạn</button>`)).join('')}</ul>`:'<p class="small">Chưa có bạn bè. Tìm theo tên đăng nhập ở trên nhé.</p>')}
+  if(el.dataset.k!==h){if(document.activeElement&&document.activeElement.id==='frQ'&&el.contains(document.activeElement))return;el.innerHTML=h;el.dataset.k=h}
 }
 async function initRoom(){
   try{
@@ -1080,24 +1122,24 @@ async function useSession(session){
   CL.uid=u.id;CL.anon=!!u.is_anonymous;CL.user=(u.email||'').replace(UDOM,'');
   await pullCloud(!!prev&&prev!==u.id);
   lsSet('catfit-uid',u.id);
-  await Promise.all([loadFeed(),loadBoard(),loadPlaces()]);renderPlay();pinUI();
+  await loadFriends();await Promise.all([loadFeed(),loadBoard(),loadPlaces(),loadPaws()]);renderPlay();pinUI();
 }
 async function loadFeed(){
   if(!CL.sb)return;
-  const {data,error}=await CL.sb.from('posts').select('id,user_id,body,km,min,created_at,profiles(name,coat,wear),likes(count),places(id,name,kind,lat,lon)').order('created_at',{ascending:false}).limit(30);
+  const {data,error}=await CL.sb.from('posts').select('id,user_id,body,km,min,created_at,profiles!inner(name,coat,wear,handle),likes(count),places(id,name,kind,lat,lon)').not('profiles.handle','is',null).order('created_at',{ascending:false}).limit(30);
   if(error||!Array.isArray(data))return;
   const mine={},ids=data.map(p=>p.id);
   if(ids.length&&CL.uid){const r=await CL.sb.from('likes').select('post_id').eq('user_id',CL.uid).in('post_id',ids);(r.data||[]).forEach(x=>mine['c'+x.post_id]=1)}
   CL.mylikes=mine;
   CL.posts=data.map(p=>{const pr=p.profiles||{},c=cleanCat({n:pr.name,c:pr.coat,w:pr.wear}),id='c'+p.id,n=(p.likes&&p.likes[0]&&+p.likes[0].count)||0;
-    return{id,cid:p.id,n:c.n,c:c.c,w:c.w,t:String(p.body||'').slice(0,140),km:+p.km||undefined,min:+p.min||undefined,at:Date.parse(p.created_at)||Date.now(),likes:Math.max(0,n-(mine[id]?1:0)),me:p.user_id===CL.uid?1:0,pl:p.places&&isFinite(p.places.lat)&&isFinite(p.places.lon)?{id:+p.places.id,name:String(p.places.name||'').slice(0,40),lat:+p.places.lat,lon:+p.places.lon}:null}});
+    return{id,cid:p.id,n:c.n,c:c.c,w:c.w,h:okHandle(pr.handle),fr:CL.fr&&CL.fr.list.some(f=>f.uid===p.user_id)?1:0,t:String(p.body||'').slice(0,140),km:+p.km||undefined,min:+p.min||undefined,at:Date.parse(p.created_at)||Date.now(),likes:Math.max(0,n-(mine[id]?1:0)),me:p.user_id===CL.uid?1:0,pl:p.places&&isFinite(p.places.lat)&&isFinite(p.places.lon)?{id:+p.places.id,name:String(p.places.name||'').slice(0,40),lat:+p.places.lat,lon:+p.places.lon}:null}});
   renderFeed();
 }
 async function loadBoard(){
   if(!CL.sb)return;
-  const {data,error}=await CL.sb.from('profiles').select('user_id,name,coat,wear,steps_today').eq('day',dkey(Date.now())).gt('steps_today',0).order('steps_today',{ascending:false}).limit(10);
+  const {data,error}=await CL.sb.from('profiles').select('user_id,name,coat,wear,steps_today,handle').eq('day',dkey(Date.now())).gt('steps_today',0).not('handle','is',null).order('steps_today',{ascending:false}).limit(10);
   if(error||!Array.isArray(data))return;
-  CL.board=data.map(p=>({...cleanCat({n:p.name,c:p.coat,w:p.wear}),s:Math.max(0,+p.steps_today||0),me:p.user_id===CL.uid?1:0}));
+  CL.board=data.map(p=>({...cleanCat({n:p.name,c:p.coat,w:p.wear}),h:okHandle(p.handle),s:Math.max(0,+p.steps_today||0),me:p.user_id===CL.uid?1:0}));
   renderPlay();
 }
 async function cloudLike(id,on){
@@ -1110,7 +1152,52 @@ async function cloudPost(t,km,min,place){
   const {error}=await CL.sb.from('posts').insert({body:t,km:km||null,min:min||null,place_id:place||null});
   if(error)throw error;await loadFeed();
 }
-async function cloudRegister(u,p){const r=await CL.sb.auth.updateUser({email:u+UDOM,password:p});if(r.error)throw r.error;CL.anon=false;CL.user=u}
+async function cloudRegister(u,p){const r=await CL.sb.auth.updateUser({email:u+UDOM,password:p});if(r.error)throw r.error;
+  if(r.data&&r.data.user&&r.data.user.is_anonymous){throw new Error('confirm')}
+  CL.anon=false;CL.user=u;try{await CL.sb.auth.refreshSession()}catch(_){}CL.lastProf='';await pushNow();await loadFriends();await Promise.all([loadBoard(),loadFeed()]);renderPlay();pinUI()}
+/* bạn bè */
+const PSEL='user_id,name,coat,wear,handle,steps_today,day,updated_at';
+function cleanProf(p){const c=cleanCat({n:p.name,c:p.coat,w:p.wear}),up=Date.parse(p.updated_at)||0;return{uid:String(p.user_id),n:c.n,c:c.c,w:c.w,h:okHandle(p.handle),s:p.day===dkey(Date.now())?Math.max(0,+p.steps_today||0):0,on:Date.now()-up<10*60000}}
+async function loadFriends(){
+  if(!realUser()){CL.fr=null;return}
+  const {data,error}=await CL.sb.from('friends').select('from_id,to_id,status');if(error||!Array.isArray(data))return;
+  const other=r=>r.from_id===CL.uid?r.to_id:r.from_id,ids=[...new Set(data.map(other))];
+  let P={};if(ids.length){const r=await CL.sb.from('profiles').select(PSEL).in('user_id',ids);(r.data||[]).forEach(x=>{const c=cleanProf(x);if(c.h)P[c.uid]=c})}
+  const F={list:[],inc:[],out:[]};
+  data.forEach(r=>{const f=P[other(r)];if(!f)return;if(r.status==='accepted')F.list.push(f);else if(r.to_id===CL.uid)F.inc.push(f);else F.out.push(f)});
+  F.list.sort((a,b)=>b.s-a.s);CL.fr=F;
+}
+async function searchFriends(q){
+  q=q.trim().toLowerCase().replace(/^@/,'');if(!/^[a-z0-9_]{2,20}$/.test(q)){toast('Gõ tên đăng nhập: chữ không dấu, số hoặc dấu _');return}
+  CL.frq={q,busy:true,res:[]};renderFriends();
+  const {data,error}=await CL.sb.from('profiles').select(PSEL).ilike('handle',q.replace(/_/g,'\\_')+'%').neq('user_id',CL.uid).order('handle').limit(8);
+  CL.frq={q,busy:false,res:error?null:(data||[]).map(cleanProf).filter(f=>f.h)};renderFriends();
+}
+async function friendAct(k,uid){
+  if(!realUser()||!uid)return;let r;
+  try{
+    if(k==='add')r=await CL.sb.from('friends').insert({to_id:uid});
+    else if(k==='accept')r=await CL.sb.from('friends').update({status:'accepted'}).eq('from_id',uid).eq('to_id',CL.uid);
+    else r=await CL.sb.from('friends').delete().or(`and(from_id.eq.${CL.uid},to_id.eq.${uid}),and(from_id.eq.${uid},to_id.eq.${CL.uid})`);
+    if(r.error)throw r.error;
+    toast(k==='add'?'Đã gửi lời mời kết bạn':k==='accept'?'Hai bạn đã là bạn bè':'Đã xoá');
+  }catch(e){const m=String(e&&e.message||'');toast(/nhanh/.test(m)?'Gửi lời mời hơi nhanh, thử lại sau nhé':/duplicate|23505/.test(m+(e&&e.code))?'Đã gửi lời mời trước đó rồi':'Chưa làm được, kiểm tra mạng nhé')}
+  await loadFriends();await Promise.all([loadBoard(),loadFeed()]);renderPlay();
+}
+async function loadPaws(){ // nhận quà bạn bè gửi: xoá trên máy chủ rồi mới áp vào mèo, không bị cộng hai lần
+  if(!realUser()||CL.pawBusy)return;CL.pawBusy=true;
+  try{
+    const {data,error}=await CL.sb.from('paws').delete().eq('to_id',CL.uid).select('id,from_id,kind,i');
+    if(error||!Array.isArray(data)||!data.length)return;
+    const nm=id=>{const f=CL.fr&&CL.fr.list.find(x=>x.uid===id);return f?f.n:'Một bạn'};
+    data.sort((a,b)=>a.id-b.id).slice(0,30).forEach(d=>{const from=nm(d.from_id);
+      if(d.kind==='gift'){const k=dkey(Date.now());if(S.gift.d!==k)S.gift={d:k,n:0};if(S.gift.n<5){S.gift.n++;S.food.fish++;toast(`${from} tặng ${S.name} một con cá`)}else toast(`${from} muốn tặng cá, hôm nay đã nhận đủ quà`)}
+      else if(d.kind==='cheer'&&CHEERS[d.i])toast(`${from}: “${CHEERS[d.i]}”`);
+      else{S.love++;toast(`${from} vừa gửi tim cho ${S.name}`)}});
+    save();render();hearts($('yard'),3);
+  }finally{CL.pawBusy=false}
+}
+async function sendPaw(uid,kind,i){const r=await CL.sb.from('paws').insert({to_id:uid,kind,i:i||0});if(r.error)throw r.error}
 async function cloudLogin(u,p){const r=await CL.sb.auth.signInWithPassword({email:u+UDOM,password:p});if(r.error)throw r.error;await useSession(r.data.session)}
 async function initCloud(){
   if(window.claude||!(location.protocol==='https:'||location.hostname==='localhost'))return;
@@ -1173,7 +1260,7 @@ const PK={food:['Quán ăn','#f7962e','<path d="M4 11h16a8 7 0 0 1-16 0z" fill="
  park:['Công viên','#2fb879','<circle cx="12" cy="9" r="6" fill="#fff"/><rect x="11" y="13" width="2.2" height="8" rx="1" fill="#fff"/>'],
  other:['Khác','#f2668b','<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="#fff"/>']};
 LM.pins={};LM.layer=null;LM.plT=0;
-function pinUI(){if(!LM.map)return;$('pinBtn').hidden=!(CL.sb&&CL.uid);$('planBtn').hidden=false}
+function pinUI(){if(!LM.map)return;$('pinBtn').hidden=!realUser();$('planBtn').hidden=false}
 /* lộ trình: chọn điểm đi, điểm đến, tìm đường đi bộ theo phố */
 const ROUTER='https://routing.openstreetmap.de/routed-foot/route/v1/foot/',GEO='https://nominatim.openstreetmap.org/';
 function pathKm(pts){let d=0;for(let i=1;i<pts.length;i++)d+=hv(pts[i-1],pts[i]);return d/1000}
@@ -1239,7 +1326,7 @@ function placePop(x){
 async function loadPlaces(){
   if(!LM.map||!CL.sb)return;
   const b=LM.map.getBounds().pad(.3);
-  const {data,error}=await CL.sb.from('places').select('id,user_id,name,kind,note,lat,lon,created_at,profiles(name)')
+  const {data,error}=await CL.sb.from('places').select('id,user_id,name,kind,note,lat,lon,created_at,profiles!inner(name,handle)').not('profiles.handle','is',null)
     .gte('lat',b.getSouth()).lte('lat',b.getNorth()).gte('lon',b.getWest()).lte('lon',b.getEast()).order('created_at',{ascending:false}).limit(200);
   if(error||!Array.isArray(data))return;
   if(!LM.layer)LM.layer=L.layerGroup().addTo(LM.map);
@@ -1321,6 +1408,18 @@ function start(seed){
       else S.wear[it.slot]=S.wear[it.slot]===it.id?null:it.id;}
     save();render();
   });
+  const comm=$('s-play');
+  comm.addEventListener('click',e=>{
+    if(e.target.closest('[data-acct]')){settings();return}
+    const bt=e.target.closest('[data-bt]');if(bt){boardTab=bt.dataset.bt;renderPlay();return}
+    const b=e.target.closest('[data-fadd],[data-fa],[data-fx]');if(!b||b.disabled)return;
+    if(b.dataset.unf&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Bấm lần nữa để huỷ';return}
+    b.disabled=true;friendAct(b.dataset.fadd?'add':b.dataset.fa?'accept':'remove',b.dataset.fadd||b.dataset.fa||b.dataset.fx);
+  });
+  comm.addEventListener('submit',e=>{if(e.target.id!=='frForm')return;e.preventDefault();const q=$('frQ').value;$('frQ').blur();searchFriends(q)});
+  let commAt=0;const commRefresh=async()=>{if(!realUser()||Date.now()-commAt<20000)return;commAt=Date.now();try{await loadFriends();await Promise.all([loadFeed(),loadBoard(),loadPaws()]);renderPlay()}catch(_){}};
+  setInterval(()=>{if(document.visibilityState==='visible'&&comm.classList.contains('on'))commRefresh()},30000);
+  document.querySelector('.tab[data-s="play"]').addEventListener('click',commRefresh);
   $('mates').addEventListener('click',e=>{
     const b=e.target.closest('.mate');if(!b)return;
     hearts(b,2);
@@ -1356,7 +1455,7 @@ function start(seed){
     if(p.length<6){toast('Mật khẩu cần ít nhất 6 ký tự');return}
     b.disabled=true;
     try{if(k==='reg'){await cloudRegister(u,p);toast('Đã tạo tài khoản '+u)}else{await cloudLogin(u,p);toast('Đã đăng nhập, '+S.name+' đây rồi')}closeSheet();render()}
-    catch(e){const m=String(e&&e.message||'');toast(/already|registered|exists/i.test(m)?'Tên này đã có người dùng, chọn tên khác nhé':/invalid/i.test(m)?'Sai tên đăng nhập hoặc mật khẩu':'Chưa kết nối được, thử lại sau nhé')}
+    catch(e){const m=String(e&&e.message||'');toast(m==='confirm'?'Máy chủ đang đòi xác nhận email nên chưa tạo được tài khoản':/already|registered|exists/i.test(m)?'Tên này đã có người dùng, chọn tên khác nhé':/invalid/i.test(m)?'Sai tên đăng nhập hoặc mật khẩu':'Chưa kết nối được, thử lại sau nhé')}
     finally{b.disabled=false}
   };
   const settings=()=>openSheet(`<div class="row"><h2>Cài đặt</h2><button class="chip" data-close>Xong</button></div>
@@ -1415,7 +1514,7 @@ function start(seed){
   };
   mateSheet=b=>{openSheet(`<div class="row"><h2>Gửi cho ${esc(b.dataset.name)}</h2><button class="chip" data-close>Đóng</button></div>
     <div class="acts"><button class="btn" data-m="heart">Gửi tim</button>${CHEERS.map((c,i)=>`<button class="btn ghost" data-m="cheer" data-i="${i}">Cổ vũ: “${c}”</button>`).join('')}<button class="btn sun" data-m="gift" ${S.food.fish?'':'disabled style="opacity:.5"'}>Tặng 1 con cá (bạn còn ${S.food.fish})</button></div>
-    <p class="small">Cá lấy từ khay của bạn. Lời cổ vũ chọn sẵn để sân chơi luôn thân thiện.</p>`,{t:'mate',peer:b.dataset.peer,name:b.dataset.name,el:b});lift(b)};
+    <p class="small">Cá lấy từ khay của bạn. Lời cổ vũ chọn sẵn để sân chơi luôn thân thiện.</p>`,{t:'mate',peer:b.dataset.peer,uid:b.dataset.uid,name:b.dataset.name,el:b});lift(b)};
   sh.addEventListener('input',e=>{if(e.target.id==='catname'){S.name=e.target.value.trim().slice(0,14)||'Mướp';save();renderHome();renderPlay()}});
   sh.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||!ctx)return;const d=b.dataset;
@@ -1439,8 +1538,9 @@ function start(seed){
     else if(d.b==='skip'){tick();S.t-=12*H;tick();save();render();toast('12 giờ trôi qua')}
     else if(d.b==='reset'){if(d.sure!=='1'){d.sure='1';b.textContent='Bấm lần nữa để xoá';return}const n=S.name,c=S.coat;S={...sample(),name:n,coat:c,love:0,bank:800,food:{fish:1,saus:0,egg:0,cheese:0},owned:['tee'],wear:{},outfits:[],hist:[],totalKm:0,days:{},full:60,wish:null,reward:null};save();render();closeSheet();toast('Bắt đầu nuôi lại từ đầu')}
     else if(d.m){const c=ctx,m=d.m;if(m==='gift'&&!(S.food.fish>0))return;closeSheet();
-      if(!c.peer){toast(m==='gift'?`${c.name} là mèo mẫu, cá vẫn ở trong khay của bạn`:`${c.name} là mèo mẫu, bạn bè thật sẽ nhận được`);hearts(c.el,2);return}
-      if(!ROOM){toast('Sân chơi đang ngoại tuyến');return}
+      const done=()=>{if(m==='gift'){S.food.fish--;save();render()}toast(m==='heart'?'Đã gửi tim':m==='gift'?`Đã tặng cá cho ${c.name}`:'Đã gửi lời cổ vũ');hearts($('yard'),2)};
+      if(c.uid){if(m==='gift'&&!(S.food.fish>0))return;sendPaw(c.uid,m,+d.i||0).then(done,er=>toast(/nhanh/.test(String(er&&er.message))?'Gửi hơi nhanh, nghỉ chút nhé':'Chưa gửi được, kiểm tra mạng nhé'));return}
+      if(!c.peer||!ROOM){toast('Sân chơi đang ngoại tuyến');return}
       ROOM.emit('paw',{to:c.peer,k:m,i:+d.i||0,from:S.name}).then(()=>{if(m==='gift'){S.food.fish--;save();render()}toast(m==='heart'?'Đã gửi tim':m==='gift'?`Đã tặng cá cho ${c.name}`:'Đã gửi lời cổ vũ');hearts($('yard'),2)}).catch(()=>toast('Bạn chưa có quyền gửi trong sân này'))}
   });
   const wardHTML=()=>{const own=ITEMS.filter(i=>S.owned.includes(i.id));
@@ -1470,14 +1570,15 @@ function start(seed){
   $('hist').addEventListener('click',e=>{if(e.target.closest('[data-more]')){histN+=10;renderJourney();return}const b=e.target.closest('[data-run]');if(b&&S.hist[+b.dataset.run])runSheet(S.hist[+b.dataset.run])});
   $('feed').addEventListener('click',e=>{const pb=e.target.closest('[data-place]');if(pb){if(!LM.map){toast('Mở CatFit trên trình duyệt điện thoại để xem bản đồ');return}go('run');focusPlace(+pb.dataset.place,+pb.dataset.lat,+pb.dataset.lon);return}
     const b=e.target.closest('[data-like]');if(!b)return;const id=b.dataset.like;
-    if(id[0]==='c'&&CL.sb){const on=!CL.mylikes[id];if(on)CL.mylikes[id]=1;else delete CL.mylikes[id];renderFeed();cloudLike(id,on);return}
-    if(S.liked[id])delete S.liked[id];else S.liked[id]=1;save();renderFeed()});
+    if(id[0]!=='c'||!CL.sb)return;if(!realUser()){toast('Tạo tài khoản để thả tim nhé');return}
+    const on=!CL.mylikes[id];if(on)CL.mylikes[id]=1;else delete CL.mylikes[id];renderFeed();cloudLike(id,on)});
   $('compose').addEventListener('submit',e=>{e.preventDefault();const t=$('postIn').value.trim().slice(0,140);if(!t)return;
     const r=$('postRun').checked?S.hist.find(h=>Date.now()-h.d<48*H):null;
-    if(CL.sb&&CL.uid){const btn=e.target.querySelector('button');btn.disabled=true;cloudPost(t,r&&r.km,r&&r.min).then(()=>{$('postIn').value='';toast('Đã đăng lên bảng tin')},er=>toast(/nhanh/.test(String(er&&er.message))?'Đăng hơi nhanh, nghỉ chút rồi đăng tiếp nhé':'Chưa đăng được, kiểm tra mạng nhé')).finally(()=>btn.disabled=false);return}
-    const p={id:'me'+Date.now(),t,at:Date.now(),likes:0};if(r){p.km=r.km;p.min=r.min}
-    S.posts.unshift(p);S.posts=S.posts.slice(0,30);$('postIn').value='';save();renderFeed();
-    if(ROOM)ROOM.emit('paw',{k:'post',t,km:p.km,min:p.min,n:S.name,c:S.coat,w:S.wear}).then(()=>toast('Đã đăng, bạn bè đang online sẽ thấy')).catch(()=>toast('Đã lưu bài trên máy này'));else toast('Đã đăng bài');
+    if(realUser()){const btn=e.target.querySelector('button');btn.disabled=true;cloudPost(t,r&&r.km,r&&r.min).then(()=>{$('postIn').value='';toast('Đã đăng lên bảng tin')},er=>toast(/nhanh/.test(String(er&&er.message))?'Đăng hơi nhanh, nghỉ chút rồi đăng tiếp nhé':'Chưa đăng được, kiểm tra mạng nhé')).finally(()=>btn.disabled=false);return}
+    if(!ROOM){toast('Tạo tài khoản để đăng bài nhé');return}
+    const p={id:'l'+Date.now(),t,at:Date.now(),likes:0,n:S.name,c:S.coat,w:S.wear,me:1};if(r){p.km=r.km;p.min=r.min}
+    $('postIn').value='';liveFeed.unshift(p);renderFeed();
+    ROOM.emit('paw',{k:'post',t,km:p.km,min:p.min,n:S.name,c:S.coat,w:S.wear}).then(()=>toast('Đã đăng, bạn bè đang online sẽ thấy')).catch(()=>toast('Chưa đăng được'));
   });
   $('sbB').addEventListener('click',()=>{
     if(shopTab==='acc')wardrobe();
@@ -1520,7 +1621,7 @@ function start(seed){
     if(k==='flip'){S.plan={...P,a:P.b,b:P.a,pt:P.pt?P.pt.slice().reverse():null};save();drawPlan(false)}
     else if(k==='fit'){drawPlan(true);mc.scrollIntoView({block:'start',behavior:'smooth'})}
     else if(k==='del'){S.plan=null;save();drawPlan(false);toast('Đã xoá lộ trình')}});
-  $('pinBtn').addEventListener('click',()=>{if(!CL.uid){toast('Cần kết nối mạng để ghim địa điểm');return}
+  $('pinBtn').addEventListener('click',()=>{if(!realUser()){toast('Tạo tài khoản để ghim địa điểm');return}
     endPick();pickTxt('Kéo bản đồ tới đúng chỗ muốn ghim');$('pickOk').textContent='Chọn chỗ này';mc.classList.add('picking');if(LM.pos){LM.follow=false;viewAt(LM.pos,Math.max(LM.map.getZoom(),17),true)}});
   $('pickNo').addEventListener('click',endPick);
   $('pickOk').addEventListener('click',async()=>{const sz=LM.map.getSize(),ll=LM.map.containerPointToLatLng([sz.x/2,sz.y/2-110]),q=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];

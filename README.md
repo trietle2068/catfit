@@ -10,6 +10,7 @@ App chạy ngay tại: https://trietle2068.github.io/catfit/
 - `vendor/`: thư viện `@supabase/supabase-js` 2.49.4 và Leaflet 1.9.4 (bản đồ), để sẵn trong repo, không cần CDN. Ảnh bản đồ lấy từ OpenStreetMap.
 - `supabase/schema.sql`: các bảng, quy tắc bảo mật (RLS) và quyền truy cập trên Supabase.
 - `supabase/places.sql`: bảng `places`, lưu quán ăn và địa điểm thú vị mà người chạy ghim trên bản đồ.
+- `supabase/friends.sql`: kết bạn (`friends`), quà gửi giữa bạn bè (`paws`), tên đăng nhập công khai trên hồ sơ; chỉ tài khoản đã đăng ký mới được đăng bài, thả tim, ghim địa điểm.
 
 ## Dữ liệu người dùng
 
