@@ -275,6 +275,9 @@ h2.sec{margin:20px 4px 0;font-size:18px}
 .petcard{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);border-radius:16px;padding:4px 12px 4px 4px;box-shadow:0 2px 0 rgba(0,0,0,.06);max-width:60%}
 .petcard svg{width:40px;height:40px;flex:none;background:#fff1e0;border-radius:12px}
 .petcard b{display:block;font:800 16px/1.1 "Baloo 2";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.petcard{cursor:pointer}.lvtrack{display:block;height:5px;border-radius:9px;background:#f2dfc6;margin-top:3px;overflow:hidden}.lvtrack i{display:block;height:100%;width:0;background:var(--coral);border-radius:9px;transition:width .4s}
+.lvhead{display:flex;align-items:center;gap:12px}.lvnum{flex:none;width:64px;height:64px;border-radius:20px;background:var(--coral);color:#fff;display:grid;place-items:center;font:800 28px/1 'Baloo 2'}.lvbig{height:10px;border-radius:9px;background:#f2dfc6;overflow:hidden;margin-top:6px}.lvbig i{display:block;height:100%;background:var(--coral)}
+.lvlist{list-style:none;margin:0;padding:0}.lvlist li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.lvlist li:first-child{border-top:0}.lvlist .n{flex:none;min-width:52px;font:800 15px 'Baloo 2';color:var(--ink2)}.lvlist li.ok .n{color:var(--mint-d)}.lvlist li.cur{background:#fff1dc;border-radius:12px;padding:8px}
 .petcard small{display:block;font-size:11px;color:var(--ink2);white-space:nowrap}
 .poses{background:rgba(255,255,255,.92)}
 .poses button.on{background:var(--coral)}
@@ -470,7 +473,7 @@ form.compose .btn{height:48px;width:56px;padding:0;display:grid;place-items:cent
         <ellipse cx="220" cy="364" rx="130" ry="16" fill="#2fa865"/>
         <rect class="night" width="440" height="390" fill="#141a45" opacity="0"/>
       </svg>
-      <div class="petcard"><svg id="petava" viewBox="-110 -150 220 200" aria-hidden="true"></svg><span><b id="hello">Mướp</b><small id="petsub">Cấp 1</small></span></div>
+      <div class="petcard" id="petcard" role="button" tabindex="0" aria-label="Xem cấp độ"><svg id="petava" viewBox="-110 -150 220 200" aria-hidden="true"></svg><span><b id="hello">Mướp</b><small id="petsub">Cấp 1</small><i class="lvtrack"><i id="lvbar"></i></i></span></div>
       <div class="bubble" id="bubble">Meo</div>
       <div class="catwrap" id="catwrap" role="button" tabindex="0" aria-label="Vuốt ve mèo"><svg viewBox="-130 -170 260 300" id="homecat"></svg></div>
       <span class="hint">Chạm vào mèo để vuốt ve</span>
@@ -688,6 +691,14 @@ const COATS={
  white:{n:'Trắng tuyết',main:'#ffffff',shade:'#eceef5',dark:'#d5d8e4',light:'#ffffff',ear:'#ffb3c1',stripes:0,line:'#2b2d42'}
 };
 
+/* ---------- cấp độ: XP = 1 mỗi 100 bước + 20 mỗi buổi chạy từ 0,5 km ---------- */
+const TIERS=[[1,'Mèo con'],[5,'Mèo tập chạy'],[10,'Mèo dạo phố'],[15,'Mèo bền bỉ'],[20,'Mèo marathon'],[30,'Mèo huyền thoại']];
+const LV_MAX=50,xpAt=L=>L<=1?0:12*(L-1)*(L-1)+40*(L-1);
+const xpNow=()=>Math.floor((S.life||0)/100)+20*(S.runsN||0);
+const lvOf=x=>{let L=1;while(L<LV_MAX&&x>=xpAt(L+1))L++;return L};
+const level=()=>lvOf(xpNow());
+const tierOf=L=>TIERS.filter(t=>L>=t[0]).pop()[1];
+
 /* ---------- vẽ mèo ---------- */
 const INK='#2b2d42';
 function catSVG(o){
@@ -758,10 +769,9 @@ const itemIcon=it=>it.slot==='body'?`<svg class="pic" viewBox="-125 -150 250 280
 
 /* ---------- trạng thái ---------- */
 function sample(){
-  const t=Date.now(),days={};
-  [6420,0,8130,3900,10240,5210,2380].forEach((v,i)=>{days[dkey(t-(6-i)*24*H)]=v});
-  return{v:3,name:'Mướp',coat:'orange',full:56,love:23,bank:5480,t,pose:null,food:{fish:1,saus:0,egg:2,cheese:1},owned:['bow','bell','tee','hoodie'],wear:{head:'bow',neck:'bell',body:'tee'},outfits:[],gotTee:true,run:null,
-   hist:[{d:t-26*H,km:4.1,min:27,steps:5210,feel:1,note:'Chạy quanh Hồ Tây, gió mát',pt:Array.from({length:60},(_,i)=>{const a=i/59*Math.PI*2;return[+(21.058+Math.sin(a)*.0062+Math.sin(a*3)*.0007).toFixed(6),+(105.818+Math.cos(a)*.0085+Math.cos(a*5)*.0005).toFixed(6)]})},{d:t-50*H,km:8.2,min:52,steps:10240},{d:t-98*H,km:6.5,min:41,steps:8130}],totalKm:18.8,days,auto:true,rest:false,fed:0,goal:50000,runsGoal:3,wish:'medal',reward:{t:'Trà sữa trân châu',km:21,from:8.8},gift:{d:'',n:0}};
+  // người mới: mèo cam, chưa có bước, chưa có đồ, chưa có lịch sử
+  return{v:3,name:'Mướp',coat:'orange',full:60,love:0,bank:0,t:Date.now(),pose:null,food:{fish:1,saus:0,egg:0,cheese:0},owned:[],wear:{},outfits:[],gotTee:true,life:0,runsN:0,lvSeen:1,demoX:1,run:null,
+   hist:[],totalKm:0,days:{},auto:true,rest:false,fed:0,goal:50000,runsGoal:3,wish:null,reward:null,gift:{d:'',n:0}};
 }
 let S;
 function load(seed){
@@ -786,10 +796,17 @@ function migrate(){
   if(!Array.isArray(S.outfits))S.outfits=[];
   if(!Array.isArray(S.posts))S.posts=[];if(!S.liked||typeof S.liked!=='object')S.liked={};
   if(!S.gotTee){S.gotTee=true;if(!S.owned.includes('tee'))S.owned.push('tee')}
+  if(!S.demoX){S.demoX=1; // xoá dữ liệu mẫu mà bản cũ tạo sẵn cho người mới
+    const demo=h=>(h.km===4.1&&h.steps===5210)||(h.km===8.2&&h.steps===10240)||(h.km===6.5&&h.steps===8130);
+    const old=S.hist.filter(demo);if(old.length){S.hist=S.hist.filter(h=>!demo(h));S.totalKm=Math.max(0,+(S.totalKm-old.reduce((a,h)=>a+h.km,0)).toFixed(2));
+      const dv=[6420,8130,3900,10240,5210,2380];for(const k in S.days)if(dv.includes(S.days[k])||S.days[k]===0)delete S.days[k]}}
+  if(typeof S.life!=='number')S.life=Object.values(S.days).reduce((a,v)=>a+(+v||0),0);
+  if(typeof S.runsN!=='number')S.runsN=S.hist.filter(h=>h.km>=.5).length;
+  if(typeof S.lvSeen!=='number')S.lvSeen=level();
 }
 const save=()=>{S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushPresence();cloudPush()};
 const today=()=>S.days[dkey(Date.now())]||0;
-const addDay=n=>{const k=dkey(Date.now());S.days[k]=(S.days[k]||0)+n};
+const addDay=n=>{const k=dkey(Date.now());S.days[k]=(S.days[k]||0)+n;S.life=(S.life||0)+n};
 
 /* ---------- chạy bộ: bước chân, GPS, thời gian ---------- */
 const M={live:0,avg:9.8,high:false,last:0,lastStep:0,bound:false,stepsT:[]};
@@ -958,7 +975,8 @@ function renderHome(){
   const td=today(),dg=dayGoal(),pr=Math.min(1,td/dg),C=2*Math.PI*40;
   $('ring').innerHTML=`<svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" fill="none" stroke="#eef0f7" stroke-width="12"/><circle cx="48" cy="48" r="40" fill="none" stroke="${pr>=1?'var(--mint)':'var(--coral)'}" stroke-width="12" stroke-linecap="${pr>0?'round':'butt'}" stroke-dasharray="${(C*pr).toFixed(1)} ${C.toFixed(1)}"/></svg><b><small>Số bước</small>${nf(td)}<small>/ ${nf(dg)}</small></b>`;
   $('ring').setAttribute('aria-label',`Hôm nay ${nf(td)} trên ${nf(dg)} bước`);
-  const lvl=1+Math.floor(S.totalKm/10);$('petsub').textContent=`Cấp ${lvl} · ${mood()[1]}`;
+  const lvl=level();$('petsub').textContent=`Cấp ${lvl} · ${tierOf(lvl)}`;
+  {const x=xpNow(),a=xpAt(lvl),b=xpAt(lvl+1);$('lvbar').style.width=(lvl>=LV_MAX?100:Math.round((x-a)/(b-a)*100))+'%'}
   setH($('petava'),catSVG({coat:S.coat,mood:'happy',wear:{head:S.wear.head}}));
   const wp=Math.min(1,weekSteps()/S.goal);$('weekpct').textContent=Math.round(wp*100)+'%';$('weekbar').style.width=wp*100+'%';
   $('goRun').textContent=S.run?'Mở buổi chạy đang dở':`Đi chạy cho ${S.name} ăn`;
@@ -1019,6 +1037,8 @@ function renderShop(){
 }
 function render(){
   sky();
+  {const L=level();if(L>(S.lvSeen||1)){S.lvSeen=L;
+    setTimeout(()=>{toast(`${S.name} lên cấp ${L}! Danh hiệu: ${tierOf(L)}`);try{hearts($('catwrap'),4)}catch(_){}},300);save()}}
   document.querySelectorAll('.bank').forEach(e=>e.textContent=nf(S.bank));$('love').textContent=nf(S.love);
   renderHome();renderRun();renderJourney();renderShop();renderPlay();
 }
@@ -1132,6 +1152,8 @@ async function pullCloud(preferCloud){
 async function useSession(session){
   const u=session.user,prev=lsGet('catfit-uid');
   CL.uid=u.id;CL.anon=!!u.is_anonymous;CL.user=(u.email||'').replace(UDOM,'');
+  // đổi sang tài khoản khác trên cùng máy: không mang mèo của người trước sang
+  if(prev&&prev!==u.id&&!u.is_anonymous){const {data}=await CL.sb.from('cats').select('user_id').eq('user_id',u.id).maybeSingle();if(!data){S=sample();migrate();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}render()}}
   await pullCloud(!!prev&&prev!==u.id);
   lsSet('catfit-uid',u.id);
   await loadFriends();await Promise.all([loadFeed(),loadBoard(),loadPlaces(),loadPaws()]);renderPlay();pinUI();
@@ -1398,7 +1420,7 @@ function start(seed){
     else if(a==='stop'){
       const ms=runMs(r),st=Math.round(r.eq),km=r.dist;
       const keep=st>=30;
-      if(keep){const e={d:Date.now(),km:+km.toFixed(2),min:Math.max(1,Math.round(ms/60000)),steps:st};if(r.path&&r.path.length>1){e.pt=simplify(r.path,300);const sp=splits(r.path,r.tm);if(sp.length)e.sp=sp}S.hist.unshift(e);S.totalKm+=km}
+      if(keep){const e={d:Date.now(),km:+km.toFixed(2),min:Math.max(1,Math.round(ms/60000)),steps:st};if(r.path&&r.path.length>1){e.pt=simplify(r.path,300);const sp=splits(r.path,r.tm);if(sp.length)e.sp=sp}S.hist.unshift(e);S.totalKm+=km;if(km>=.5)S.runsN=(S.runsN||0)+1}
       toast(`Xong: ${nf(st)} bước, ${km2(km)} km`);S.run=null;stopGeo();LM.fitKey=null;
       if(keep)setTimeout(()=>feelSheet(S.hist[0]),400);
     }
@@ -1407,7 +1429,7 @@ function start(seed){
   $('log').addEventListener('submit',e=>{
     e.preventDefault();tick();const km=+$('km').value,min=+$('min').value;if(!(km>0&&min>0))return;
     const st=Math.round(km*1250);S.bank+=st;addDay(st);
-    S.hist.unshift({d:Date.now(),km,min,steps:st});S.totalKm+=km;
+    S.hist.unshift({d:Date.now(),km,min,steps:st});S.totalKm+=km;if(km>=.5)S.runsN=(S.runsN||0)+1;
     toast(`Đã lưu ${km1(km)} km, +${nf(st)} bước`);e.target.reset();save();render();feelSheet(S.hist[0]);
   });
   $('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){shopTab=b.dataset.k;renderShop()}});
@@ -1470,6 +1492,12 @@ function start(seed){
     catch(e){const m=String(e&&e.message||'');toast(m==='confirm'?'Máy chủ đang đòi xác nhận email nên chưa tạo được tài khoản':/already|registered|exists/i.test(m)?'Tên này đã có người dùng, chọn tên khác nhé':/invalid/i.test(m)?'Sai tên đăng nhập hoặc mật khẩu':'Chưa kết nối được, thử lại sau nhé')}
     finally{b.disabled=false}
   };
+  const lvSheet=()=>{const L=level(),x=xpNow(),a=xpAt(L),b=xpAt(L+1),pc=L>=LV_MAX?100:Math.round((x-a)/(b-a)*100);
+    openSheet(`<div class="row"><h2>Cấp độ</h2><button class="chip" data-close>Xong</button></div>
+    <div class="card"><div class="lvhead"><span class="lvnum">${L}</span><div style="flex:1"><b style="font:800 20px 'Baloo 2'">${tierOf(L)}</b><div class="lvbig"><i style="width:${pc}%"></i></div><span class="muted" style="font-size:13px">${L>=LV_MAX?'Cấp tối đa rồi!':`${nf(x-a)} / ${nf(b-a)} XP để lên cấp ${L+1}`}</span></div></div>
+    <p class="small" style="margin:12px 0 0">Nhận XP khi chạy: <b>1 XP mỗi 100 bước</b> và <b>+20 XP mỗi buổi chạy từ 0,5 km</b>. Cấp càng cao, danh hiệu của mèo càng xịn và hiện cho bạn bè thấy.</p></div>
+    <div class="card"><h2>Danh hiệu</h2><ul class="lvlist">${TIERS.map((t,i)=>{const nx=TIERS[i+1];const cur=L>=t[0]&&(!nx||L<nx[0]);return `<li class="${L>=t[0]?'ok':''} ${cur?'cur':''}"><span class="n">${L>=t[0]?'✓ ':''}Cấp ${t[0]}${nx?'–'+(nx[0]-1):'+'}</span><span><b>${t[1]}</b><br><span class="muted" style="font-size:13px">${nf(xpAt(t[0]))} XP${t[0]>1?' · khoảng '+km1(xpAt(t[0])/16.5)+' km chạy':''}</span></span></li>`}).join('')}</ul></div>`,{t:'lv'})};
+  $('petcard').addEventListener('click',lvSheet);$('petcard').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();lvSheet()}});
   const PWA={ev:null};
   const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();PWA.ev=e});
@@ -1492,7 +1520,7 @@ function start(seed){
     <p class="muted" style="margin:12px 0 0">Số buổi chạy mỗi tuần</p><div class="chips">${[1,2,3,4,5].map(v=>`<button class="chip ${S.runsGoal===v?'on':''}" data-runs="${v}">${v} buổi</button>`).join('')}</div>
     <p class="small">Tính theo tuần từ thứ 2, nghỉ một hôm không sao cả.</p></div>
     <div class="card"><h2>Sao lưu mèo</h2><p class="muted" style="margin:8px 0 12px">${CL.sb?'Mã dự phòng, dùng khi không có mạng hoặc muốn chép mèo sang máy khác mà không cần tài khoản.':'Mèo chỉ lưu trên trình duyệt này. Sao chép mã để giữ mèo khi đổi máy hoặc lỡ xoá dữ liệu.'}</p><button class="btn small grape" data-b="copy">Sao chép mã sao lưu</button><textarea class="code" id="bkIn" placeholder="Dán mã sao lưu vào đây để khôi phục" aria-label="Mã sao lưu"></textarea><button class="btn small ghost" style="margin-top:8px" data-b="load">Khôi phục từ mã</button></div>
-    <div class="card"><h2>Dữ liệu mẫu</h2><p class="muted" style="margin:8px 0 12px">Số bước, đồ ăn và nhật ký ban đầu là dữ liệu mẫu để xem thử.</p><div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn small ghost" data-b="skip">Thử bỏ qua 12 giờ</button><button class="btn small ghost" data-b="reset">Nuôi lại từ đầu</button></div></div>`,{t:'set'});
+    <div class="card"><h2>Bắt đầu lại</h2><p class="muted" style="margin:8px 0 12px">Xoá hết bước, đồ, nhật ký và nuôi mèo mới từ đầu.</p><button class="btn small ghost" data-b="reset">Nuôi lại từ đầu</button></div>`,{t:'set'});
   const pinSheet=ll=>openSheet(`<div class="row"><h2>Ghim địa điểm</h2><button class="chip" data-close>Huỷ</button></div>
     <p class="muted" style="margin:6px 0 0">Mọi người dùng CatFit đều xem được ghim này. Đừng ghim nhà riêng hay nơi làm việc của bạn.</p>
     <input class="note" id="plName" maxlength="40" placeholder="Tên chỗ, ví dụ: Bún chả cô Lan" aria-label="Tên địa điểm" style="margin-top:12px">
@@ -1562,7 +1590,7 @@ function start(seed){
       navigator.clipboard?.writeText?navigator.clipboard.writeText(code).then(()=>toast('Đã sao chép mã sao lưu'),fb):fb()}
     else if(d.b==='load'){try{const v=JSON.parse(decodeURIComponent(escape(atob($('bkIn').value.trim()))));if(!v||v.v!==3||typeof v.bank!=='number')throw 0;S=v;migrate();S.run=null;S.t=Date.now();save();render();closeSheet();toast('Đã khôi phục '+S.name)}catch(_){toast('Mã không đúng, kiểm tra lại nhé')}}
     else if(d.b==='skip'){tick();S.t-=12*H;tick();save();render();toast('12 giờ trôi qua')}
-    else if(d.b==='reset'){if(d.sure!=='1'){d.sure='1';b.textContent='Bấm lần nữa để xoá';return}const n=S.name,c=S.coat;S={...sample(),name:n,coat:c,love:0,bank:800,food:{fish:1,saus:0,egg:0,cheese:0},owned:['tee'],wear:{},outfits:[],hist:[],totalKm:0,days:{},full:60,wish:null,reward:null};save();render();closeSheet();toast('Bắt đầu nuôi lại từ đầu')}
+    else if(d.b==='reset'){if(d.sure!=='1'){d.sure='1';b.textContent='Bấm lần nữa để xoá';return}const n=S.name;S={...sample(),name:n};save();render();closeSheet();toast('Bắt đầu nuôi lại từ đầu')}
     else if(d.m){const c=ctx,m=d.m;if(m==='gift'&&!(S.food.fish>0))return;closeSheet();
       const done=()=>{if(m==='gift'){S.food.fish--;save();render()}toast(m==='heart'?'Đã gửi tim':m==='gift'?`Đã tặng cá cho ${c.name}`:'Đã gửi lời cổ vũ');hearts($('yard'),2)};
       if(c.uid){if(m==='gift'&&!(S.food.fish>0))return;sendPaw(c.uid,m,+d.i||0).then(done,er=>toast(/nhanh/.test(String(er&&er.message))?'Gửi hơi nhanh, nghỉ chút nhé':'Chưa gửi được, kiểm tra mạng nhé'));return}
