@@ -29,3 +29,5 @@ python3 -m http.server 8000
 ```
 
 Sau đó mở http://localhost:8000. Đếm bước chân và GPS chỉ hoạt động khi chạy qua HTTPS, ví dụ trên GitHub Pages.
+
+- **Cài như app (PWA):** `manifest.webmanifest`, `sw.js` và thư mục `icons/`. Trên Android bấm "Cài CatFit" trong Cài đặt; trên iPhone mở bằng Safari, Chia sẻ, Thêm vào MH chính.

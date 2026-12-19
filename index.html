@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CatFit</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#fff6ea">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CatFit">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
@@ -390,7 +398,7 @@ h2.sec{margin:20px 4px 0;font-size:18px}
 .feed li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:12px 0;border-top:2px dashed var(--line)}
 .feed li:first-child{border-top:0}
 .feed .ava{width:44px;height:44px;background:#fff1e0;border-radius:14px}
-.handle{font:700 12px Nunito;color:var(--ink2);margin-left:4px}
+.howto{margin:0;padding-left:20px;line-height:1.7}.handle{font:700 12px Nunito;color:var(--ink2);margin-left:4px}
 .feed li.empty,.board li.empty{display:block;color:var(--ink2);font-weight:600}
 .chips.mini{gap:6px;margin:0}.chips.mini .chip{padding:4px 10px;font-size:12px}
 .lockbox{margin-top:10px;background:#fff4e6;border-radius:16px;padding:12px 14px}
@@ -1462,8 +1470,21 @@ function start(seed){
     catch(e){const m=String(e&&e.message||'');toast(m==='confirm'?'Máy chủ đang đòi xác nhận email nên chưa tạo được tài khoản':/already|registered|exists/i.test(m)?'Tên này đã có người dùng, chọn tên khác nhé':/invalid/i.test(m)?'Sai tên đăng nhập hoặc mật khẩu':'Chưa kết nối được, thử lại sau nhé')}
     finally{b.disabled=false}
   };
+  const PWA={ev:null};
+  const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();PWA.ev=e});
+  addEventListener('appinstalled',()=>{PWA.ev=null;toast('Đã cài CatFit, mở từ màn hình chính nhé')});
+  const installCard=()=>{
+    if(standalone()||ROOM)return '';
+    const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    const how=PWA.ev?`<button class="btn small grape" data-b="install">Cài CatFit</button>`
+      :ios?`<ol class="howto"><li>Mở trang này bằng <b>Safari</b></li><li>Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên)</li><li>Chọn <b>Thêm vào MH chính</b></li></ol>`
+      :`<p class="small" style="margin:0">Mở menu trình duyệt (dấu ⋮) và chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</p>`;
+    return `<div class="card"><h2>Cài app lên điện thoại</h2><p class="muted" style="margin:8px 0 12px">Có biểu tượng mèo ngoài màn hình chính, mở toàn màn hình và vẫn mở được khi mất mạng.</p>${how}</div>`;
+  };
   const settings=()=>openSheet(`<div class="row"><h2>Cài đặt</h2><button class="chip" data-close>Xong</button></div>
     ${acct()}
+    ${installCard()}
     <div class="card"><div class="toggle"><span>Tên mèo</span><input class="namein" id="catname" maxlength="14" aria-label="Tên mèo" value="${esc(S.name)}"></div>
     <div class="toggle"><span>Tự cho mèo ăn khi đói<br><span class="muted">Dùng đồ ăn trong khay khi độ no dưới 40%</span></span><button class="sw" data-s="auto" role="switch" aria-checked="${S.auto}" aria-label="Tự cho mèo ăn"></button></div>
     <div class="toggle"><span>Chế độ nghỉ<br><span class="muted">Ốm, đi xa, thi cử: mèo ngủ và không đói</span></span><button class="sw" data-s="rest" role="switch" aria-checked="${S.rest}" aria-label="Chế độ nghỉ"></button></div></div>
@@ -1533,6 +1554,7 @@ function start(seed){
       if(nk>=0&&nk<=100&&Math.abs(nk-ctx.h.km)>.004){S.totalKm=Math.max(0,S.totalKm+nk-ctx.h.km);ctx.h.km=+nk.toFixed(2);msg=`Đã sửa quãng đường thành ${km2(ctx.h.km)} km`}
       save();render();closeSheet();toast(msg)}
     else if(d.b==='reg'||d.b==='login'||d.b==='logout')acctAct(d.b,b);
+    else if(d.b==='install'){const ev=PWA.ev;if(!ev)return;PWA.ev=null;ev.prompt();ev.userChoice.then(c=>{if(c.outcome==='accepted')toast('Đang cài CatFit lên máy');closeSheet()})}
     else if(d.pk){ctx.kind=d.pk;pick()}
     else if(d.b==='pinsave')pinSave(b);
     else if(d.b==='copy'){const code=btoa(unescape(encodeURIComponent(JSON.stringify({...S,run:null}))));const ta=$('bkIn');ta.value=code;ta.select();
@@ -1674,6 +1696,7 @@ tick();if(S.run&&!S.run.paused){renderRun();document.querySelectorAll('.bank').f
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
+if('serviceWorker' in navigator&&!window.claude&&/^https:|^http:\/\/localhost/.test(location.href))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 
 </html>
