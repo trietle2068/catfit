@@ -271,7 +271,8 @@ h2.sec{margin:20px 4px 0;font-size:18px}
 .iconbtn{box-shadow:0 0 0 1.5px var(--line)}
 .scene{margin:0;border-radius:28px;height:360px;box-shadow:0 0 0 1.5px var(--line)}
 .catwrap{bottom:20px}
-.bubble{top:70px;font-size:15px;max-width:84%}
+.bubble{top:14px;left:auto;right:12px;transform:none;font-size:14px;line-height:1.25;max-width:42%;white-space:normal;text-align:center;padding:7px 12px}
+.bubble::after{left:26px;margin-left:0;bottom:-7px;border-width:8px 10px 0 0;border-color:#fff transparent transparent}
 .petcard{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);border-radius:16px;padding:4px 12px 4px 4px;box-shadow:0 2px 0 rgba(0,0,0,.06);max-width:60%}
 .petcard svg{width:40px;height:40px;flex:none;background:#fff1e0;border-radius:12px}
 .petcard b{display:block;font:800 16px/1.1 "Baloo 2";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -770,7 +771,7 @@ const itemIcon=it=>it.slot==='body'?`<svg class="pic" viewBox="-125 -150 250 280
 /* ---------- trạng thái ---------- */
 function sample(){
   // người mới: mèo cam, chưa có bước, chưa có đồ, chưa có lịch sử
-  return{v:3,name:'Mướp',coat:'orange',full:60,love:0,bank:0,t:Date.now(),pose:null,food:{fish:1,saus:0,egg:0,cheese:0},owned:[],wear:{},outfits:[],gotTee:true,life:0,runsN:0,lvSeen:1,demoX:1,run:null,
+  return{v:3,name:'Mướp',coat:'orange',full:60,love:0,bank:0,t:Date.now(),pose:null,food:{fish:1,saus:0,egg:0,cheese:0},owned:[],wear:{},outfits:[],gotTee:true,lastAct:Date.now(),life:0,runsN:0,lvSeen:1,demoX:1,run:null,
    hist:[],totalKm:0,days:{},auto:true,rest:false,fed:0,goal:50000,runsGoal:3,wish:null,reward:null,gift:{d:'',n:0}};
 }
 let S;
@@ -800,6 +801,7 @@ function migrate(){
     const demo=h=>(h.km===4.1&&h.steps===5210)||(h.km===8.2&&h.steps===10240)||(h.km===6.5&&h.steps===8130);
     const old=S.hist.filter(demo);if(old.length){S.hist=S.hist.filter(h=>!demo(h));S.totalKm=Math.max(0,+(S.totalKm-old.reduce((a,h)=>a+h.km,0)).toFixed(2));
       const dv=[6420,8130,3900,10240,5210,2380];for(const k in S.days)if(dv.includes(S.days[k])||S.days[k]===0)delete S.days[k]}}
+  if(typeof S.lastAct!=='number')S.lastAct=Date.now();
   if(typeof S.life!=='number')S.life=Object.values(S.days).reduce((a,v)=>a+(+v||0),0);
   if(typeof S.runsN!=='number')S.runsN=S.hist.filter(h=>h.km>=.5).length;
   if(typeof S.lvSeen!=='number')S.lvSeen=level();
@@ -886,13 +888,18 @@ function tip(){
   return L[Math.floor(Date.now()/15000)%L.length];
 }
 const pose=()=>S.rest?'sleep':S.pose||(hourNow>=22||hourNow<6?'sleep':'sit');
+// mèo chỉ ốm khi quá 3 ngày không chạy (chế độ nghỉ không tính)
+const lastAct=()=>Math.max(S.lastAct||0,...S.hist.map(h=>h.d));
+const idleDays=()=>(Date.now()-lastAct())/(24*H);
+const isSick=()=>!S.rest&&!(S.run&&!S.run.paused)&&idleDays()>3;
 function mood(){
   const f=S.full,p=pose();
   if(Date.now()<eating)return['eat','Ngon quá','Măm măm, cảm ơn sen'];
   if(Date.now()<played)return['happy','Đang chơi','Bắt được cuộn len rồi'];
   if(S.rest)return['ok','Đang nghỉ','Mèo ngủ chờ sen quay lại'];
   if(S.run&&!S.run.paused)return['happy','Đang chạy cùng bạn',live()&&Date.now()-M.lastStep>4000?'Sen đứng im kìa':'Cố lên, bước nào cũng thành hạt'];
-  if(f<=0)return['sick','Bị ốm vì đói','Mèo ốm rồi, cho mèo ăn nhé'];
+  if(isSick())return['sick','Bị ốm vì lâu không chạy','Mèo ốm rồi, chạy cùng mèo nhé'];
+  if(f<=0)return['sad','Đói lả','Đói lả rồi, cho mèo ăn nhé'];
   if(p==='sleep')return['ok',f>=50?'Đang ngủ':'Ngủ mà bụng đói','Khò khò'];
   if(Date.now()<petted)return['happy','Vui vẻ',p==='walk'?'Đi dạo vui quá':'Thích quá'];
   if(f>=80)return['happy','No căng','No căng bụng rồi'];
@@ -971,7 +978,7 @@ function renderHome(){
   const f=S.full;
   $('fullbar').style.width=f+'%';$('fullbar').style.background=f>=50?'var(--mint)':f>=25?'var(--sun)':'var(--coral)';
   $('fullpct').textContent=Math.round(f)+'%';$('mood').textContent=mood()[1];
-  $('eta').textContent=S.rest?'Chế độ nghỉ đang bật, mèo không đói':f<=0?'Mèo đang ốm, cần ăn để khỏi':`Đói lả sau khoảng ${f/HUNGER<1?Math.round(f/HUNGER*60)+' phút':Math.round(f/HUNGER)+' giờ'}`;
+  $('eta').textContent=S.rest?'Chế độ nghỉ đang bật, mèo không đói':isSick()?`${Math.floor(idleDays())} ngày chưa chạy, chạy một buổi để mèo khỏe lại`:f<=0?'Mèo đói lả, cho mèo ăn nhé':idleDays()>2?'Mai chưa chạy là mèo ốm đấy':`Đói lả sau khoảng ${f/HUNGER<1?Math.round(f/HUNGER*60)+' phút':Math.round(f/HUNGER)+' giờ'}`;
   const td=today(),dg=dayGoal(),pr=Math.min(1,td/dg),C=2*Math.PI*40;
   $('ring').innerHTML=`<svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" fill="none" stroke="#eef0f7" stroke-width="12"/><circle cx="48" cy="48" r="40" fill="none" stroke="${pr>=1?'var(--mint)':'var(--coral)'}" stroke-width="12" stroke-linecap="${pr>0?'round':'butt'}" stroke-dasharray="${(C*pr).toFixed(1)} ${C.toFixed(1)}"/></svg><b><small>Số bước</small>${nf(td)}<small>/ ${nf(dg)}</small></b>`;
   $('ring').setAttribute('aria-label',`Hôm nay ${nf(td)} trên ${nf(dg)} bước`);
@@ -1573,7 +1580,7 @@ function start(seed){
     const b=e.target.closest('button');if(!b||!ctx)return;const d=b.dataset;
     const pick=()=>b.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));
     if(ctx.t==='run'){const h=ctx.h;if(d.b==='edit'){feelSheet(h);return}if(d.b==='onmap'){closeSheet();go('run');LM.pick=h.d;LM.fitKey=null;LM.follow=false;$('locBtn').classList.remove('on');setTimeout(()=>{LM.map&&LM.map.invalidateSize();renderMap()},60);return}}
-    if(d.s){tick();S[d.s]=!S[d.s];b.setAttribute('aria-checked',S[d.s]);save();render();toast(d.s==='auto'?(S.auto?'Mèo sẽ tự ăn khi đói':'Đã tắt tự cho ăn'):(S.rest?'Mèo đi ngủ, không bị đói':'Mèo đã thức dậy'))}
+    if(d.s){tick();S[d.s]=!S[d.s];if(d.s==='rest'&&!S.rest)S.lastAct=Math.max(S.lastAct||0,Date.now());b.setAttribute('aria-checked',S[d.s]);save();render();toast(d.s==='auto'?(S.auto?'Mèo sẽ tự ăn khi đói':'Đã tắt tự cho ăn'):(S.rest?'Mèo đi ngủ, không bị đói':'Mèo đã thức dậy'))}
     else if(d.goal){S.goal=+d.goal;pick();save();render()}
     else if(d.runs){S.runsGoal=+d.runs;pick();save();render()}
     else if(d.feel){ctx.feel=+d.feel;pick()}
