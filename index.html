@@ -639,7 +639,7 @@ form.compose .btn{height:48px;width:56px;padding:0;display:grid;place-items:cent
 </svg>
 
 <script>
-{
+(function(){ // bọc trong hàm, không dùng khối {}: Safari iOS 15–16.3 tra sai biến const trong khối lớn nên không hiện mèo
 const KEY='catfit-app-v3';
 const $=id=>document.getElementById(id);
 const setH=(el,h)=>{if(el._h!==h){el.innerHTML=h;el._h=h}}; // chỉ vẽ lại khi nội dung đổi, để hoạt ảnh không bị khởi động lại
@@ -1730,7 +1730,7 @@ function start(seed){
 tick();if(S.run&&!S.run.paused){renderRun();document.querySelectorAll('.bank').forEach(e=>e.textContent=nf(S.bank))}if(++n%10===0){save();render()}},1000);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-}
+})();
 if('serviceWorker' in navigator&&!window.claude&&/^https:|^http:\/\/localhost/.test(location.href))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 
