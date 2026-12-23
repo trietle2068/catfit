@@ -108,3 +108,24 @@ end $$;
 -- Hàm trigger không được gọi trực tiếp qua API
 revoke execute on function public.posts_rate_limit() from public, anon, authenticated;
 revoke execute on function public.touch_updated_at() from public, anon, authenticated;
+
+-- ---------- quà bước chạy do admin phát ----------
+-- Thêm quà: chạy trong Supabase SQL editor (người dùng không tự thêm được), ví dụ:
+--   insert into public.grants (to_id, steps, note)
+--   select id, 20000, 'Quà Noel' from auth.users where email = 'tendangnhap@catfit.app';
+-- App tự nhận quà lần mở tới: xoá dòng trên máy chủ rồi mới cộng vào ví, nên không bị cộng hai lần.
+create table if not exists public.grants (
+  id         bigint generated always as identity primary key,
+  to_id      uuid not null references public.profiles (user_id) on delete cascade,
+  steps      integer not null check (steps between 1 and 1000000),
+  note       text not null default '' check (char_length(note) <= 80),
+  created_at timestamptz not null default now()
+);
+create index if not exists grants_to on public.grants (to_id);
+alter table public.grants enable row level security;
+drop policy if exists "grants: see own" on public.grants;
+create policy "grants: see own" on public.grants for select to authenticated using (to_id = (select auth.uid()));
+drop policy if exists "grants: receiver claims" on public.grants;
+create policy "grants: receiver claims" on public.grants for delete to authenticated using (to_id = (select auth.uid()));
+revoke all on public.grants from anon, authenticated;
+grant select, delete on public.grants to authenticated;

@@ -1183,7 +1183,7 @@ async function useSession(session){
   if(prev&&prev!==u.id&&!u.is_anonymous){const {data}=await CL.sb.from('cats').select('user_id').eq('user_id',u.id).maybeSingle();if(!data){S=sample();migrate();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}render()}}
   await pullCloud(!!prev&&prev!==u.id);
   lsSet('catfit-uid',u.id);
-  await loadFriends();await Promise.all([loadFeed(),loadBoard(),loadPlaces(),loadPaws()]);renderPlay();pinUI();
+  await loadFriends();await Promise.all([loadFeed(),loadBoard(),loadPlaces(),loadPaws(),loadGrants()]);renderPlay();pinUI();
 }
 async function loadFeed(){
   if(!CL.sb)return;
@@ -1245,6 +1245,17 @@ async function friendAct(k,uid){
   }catch(e){const m=String(e&&e.message||'');toast(/nhanh/.test(m)?'Gửi lời mời hơi nhanh, thử lại sau nhé':/duplicate|23505/.test(m+(e&&e.code))?'Đã gửi lời mời trước đó rồi':'Chưa làm được, kiểm tra mạng nhé')}
   await loadFriends();await Promise.all([loadBoard(),loadFeed()]);renderPlay();
 }
+async function loadGrants(){ // quà bước từ CatFit: xoá trên máy chủ rồi mới cộng vào ví, không bị cộng hai lần
+  if(!CL.sb||!CL.uid||CL.grBusy)return;CL.grBusy=true;
+  try{
+    const {data,error}=await CL.sb.from('grants').delete().eq('to_id',CL.uid).select('id,steps,note');
+    if(error||!Array.isArray(data)||!data.length)return;
+    const n=data.reduce((t,d)=>t+Math.max(0,Math.min(1000000,Math.round(+d.steps||0))),0);if(!n)return;
+    S.bank+=n;save();render();pushNow();hearts($('yard'),5);
+    const note=data.map(d=>String(d.note||'').trim()).filter(Boolean)[0];
+    toast(`CatFit tặng bạn ${nf(n)} bước${note?': '+note:''} 🎁`);
+  }catch(_){}finally{CL.grBusy=false}
+}
 async function loadPaws(){ // nhận quà bạn bè gửi: xoá trên máy chủ rồi mới áp vào mèo, không bị cộng hai lần
   if(!realUser()||CL.pawBusy)return;CL.pawBusy=true;
   try{
@@ -1270,7 +1281,7 @@ async function initCloud(){
     CL.sb=sb;renderPlay();await useSession(session);
     sb.channel('feed').on('postgres_changes',{event:'*',schema:'public',table:'posts'},()=>loadFeed()).on('postgres_changes',{event:'*',schema:'public',table:'places'},()=>loadPlacesSoon()).subscribe();
     setInterval(()=>{if(!document.hidden)loadBoard()},60000);
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)pushNow();else{loadFeed();loadBoard()}});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)pushNow();else{loadFeed();loadBoard();loadGrants()}});
   }catch(e){if(!CL.uid)CL.sb=null;renderPlay()}
 }
 
@@ -1479,7 +1490,7 @@ function start(seed){
     b.disabled=true;friendAct(b.dataset.fadd?'add':b.dataset.fa?'accept':'remove',b.dataset.fadd||b.dataset.fa||b.dataset.fx);
   });
   comm.addEventListener('submit',e=>{if(e.target.id!=='frForm')return;e.preventDefault();const q=$('frQ').value;$('frQ').blur();searchFriends(q)});
-  let commAt=0;const commRefresh=async()=>{if(!realUser()||Date.now()-commAt<20000)return;commAt=Date.now();try{await loadFriends();await Promise.all([loadFeed(),loadBoard(),loadPaws()]);renderPlay()}catch(_){}};
+  let commAt=0;const commRefresh=async()=>{if(!realUser()||Date.now()-commAt<20000)return;commAt=Date.now();try{await loadFriends();await Promise.all([loadFeed(),loadBoard(),loadPaws(),loadGrants()]);renderPlay()}catch(_){}};
   setInterval(()=>{if(document.visibilityState==='visible'&&comm.classList.contains('on'))commRefresh()},30000);
   document.querySelector('.tab[data-s="play"]').addEventListener('click',commRefresh);
   $('mates').addEventListener('click',e=>{
