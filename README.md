@@ -7,6 +7,7 @@ App chạy ngay tại: https://trietle2068.github.io/catfit/
 ## Cấu trúc
 
 - `index.html`: toàn bộ app (HTML, CSS, JS trong một file).
+- `meo-xep-khoi.html`: trò chơi xếp khối mèo, mở từ trang Nuôi mèo hoặc qua link riêng.
 - `vendor/`: thư viện `@supabase/supabase-js` 2.49.4 và Leaflet 1.9.4 (bản đồ), để sẵn trong repo, không cần CDN. Ảnh bản đồ lấy từ OpenStreetMap.
 - `supabase/schema.sql`: các bảng, quy tắc bảo mật (RLS) và quyền truy cập trên Supabase.
 - `supabase/places.sql`: bảng `places`, lưu quán ăn và địa điểm thú vị mà người chạy ghim trên bản đồ.

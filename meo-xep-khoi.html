@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mèo Xếp Khối</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#fff6ea">
+<meta property="og:title" content="Mèo Xếp Khối">
+<meta property="og:description" content="Xếp mèo lên bãi cỏ, phá kỷ lục cùng Mướp.">
+<meta property="og:image" content="https://trietle2068.github.io/catfit/icons/icon-512.png">
 <meta name="claude:search" content="Trò chơi xếp khối 8x8 kiểu Block Blast, phong cách mèo CatFit. Kéo các khối mặt mèo lên bãi cỏ, lấp đầy hàng hoặc cột để ghi điểm và nối combo. Mèo Mướp màu cam ngồi trên bàn cờ, nhìn theo khối và phản ứng theo ván chơi. A cat block puzzle game with drag and drop, combos, undo and best score.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
@@ -18,10 +24,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .app{height:100%;display:flex;flex-direction:column}
 header{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;max-width:560px;margin:0 auto;padding:10px 16px}
 h1{text-align:center;font:800 clamp(19px,5.6vw,25px)/1.1 "Baloo 2",sans-serif;margin:0;color:var(--coral-d);white-space:nowrap}
-.pill{justify-self:start;display:flex;align-items:center;gap:6px;background:#fff;border-radius:99px;padding:4px 12px 4px 4px;font:800 16px "Baloo 2",sans-serif;box-shadow:0 0 0 1.5px var(--line);font-variant-numeric:tabular-nums}
-.pill svg{width:30px;height:30px}
 .tr{justify-self:end;display:flex;gap:6px}
-.ib{width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 1.5px var(--line);padding:0;position:relative}
+.ib{color:var(--ink);width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 1.5px var(--line);padding:0;position:relative}
 .ib svg{width:22px;height:22px}.ib:active{transform:scale(.94)}.ib:disabled{color:#b4a99c;cursor:default}.ib:disabled i{background:#b4a99c}
 .ib i{position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;border-radius:99px;background:var(--coral-d);color:#fff;font:800 13px/20px "Baloo 2",sans-serif;text-align:center}
 main{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:16px;min-height:0}
@@ -32,6 +36,7 @@ main{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column
 .sc small{display:block;font:700 13px/1.2 Nunito,sans-serif;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sc b{display:block;font:800 30px/1.1 "Baloo 2",sans-serif;font-variant-numeric:tabular-nums}
 .trk{display:block;height:6px;border-radius:9px;background:#fbe3c6;margin-top:4px;overflow:hidden}
+.hi{display:flex!important;align-items:center;gap:4px;margin-top:4px}.hi svg{width:15px;height:15px;flex:none}
 .trk i{display:block;height:100%;width:0;background:var(--coral);border-radius:9px;transition:width .4s}
 #undo{position:absolute;right:0;bottom:14px}
 #cat{position:absolute;left:50%;bottom:-24px;width:168px;height:150px;margin-left:-84px;overflow:visible;cursor:pointer}
@@ -83,7 +88,7 @@ footer{flex:none;background:var(--bg);border-radius:26px 26px 0 0;margin-top:-14
 @keyframes zz{0%{opacity:0}30%{opacity:1}100%{opacity:0;transform:translate(16px,-24px)}}
 #eyes{transition:transform .12s}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:480px),(max-height:640px){#cat{width:142px;height:127px;margin-left:-71px;bottom:-20px}#paws{width:142px;margin-left:-71px}.sc{width:calc(50% - 68px);padding-inline:9px}.sc b{font-size:26px}}
+@media(max-width:480px),(max-height:640px){#cat{width:142px;height:127px;margin-left:-71px;bottom:-20px}#paws{width:142px;margin-left:-71px}.sc{width:calc(50% - 68px);padding-inline:9px}.sc b{font-size:24px}.sc{padding-block:5px 6px}}
 @media(max-height:640px){header{padding-block:5px}.top{height:104px}#paws{top:94px}main{padding-bottom:20px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}.pts{animation-duration:1s!important}}
 </style>
@@ -92,7 +97,7 @@ footer{flex:none;background:var(--bg);border-radius:26px 26px 0 0;margin-top:-14
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="sym"></defs></svg>
 <div class="app">
 <header>
-  <span class="pill" title="Điểm cao nhất"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#ffc93c"/><path d="M10.5 8h11v5a5.5 5.5 0 0 1-11 0zM14.5 18h3v3h-3zM11.5 21h9v3h-9z" fill="#fff"/><path d="M10.5 10H8q0 5 3.5 5M21.5 10H24q0 5-3.5 5" fill="none" stroke="#fff" stroke-width="2"/></svg><span class="sr">Điểm cao nhất</span><span id="best">0</span></span>
+  <a class="ib" id="home" href="./" aria-label="Về CatFit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
   <h1>Mèo Xếp Khối</h1>
   <span class="tr"><button class="ib" id="snd" aria-label="Âm thanh"></button><button class="ib" id="re" aria-label="Chơi ván mới"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.800M20 3v4.500h-4.5"/></svg></button></span>
 </header>
@@ -100,7 +105,7 @@ footer{flex:none;background:var(--bg);border-radius:26px 26px 0 0;margin-top:-14
   <svg id="bgs" viewBox="0 0 440 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
   <div class="play">
     <div class="top">
-      <div class="sc"><small id="rank">Mèo con</small><b id="score">0</b><span class="trk"><i id="bar"></i></span></div>
+      <div class="sc"><small id="rank">Mèo con</small><b id="score">0</b><span class="trk"><i id="bar"></i></span><small class="hi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v7a6 6 0 0 1-12 0zM10 16h4v3h-4zM7 19h10v3H7z" fill="#e8a91c"/><path d="M6 5H3q0 6 4 6M18 5h3q0 6-4 6" fill="none" stroke="#e8a91c" stroke-width="2"/></svg><span class="sr">Cao nhất</span><span id="best">0</span></small></div>
       <svg id="cat" viewBox="-112 -146 224 200" role="button" aria-label="Vuốt ve Mướp"></svg>
       <div class="bub" id="bub" aria-live="polite"></div>
       <button class="ib" id="undo" aria-label="Đi lại một nước"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/></svg><i id="un">3</i></button>
@@ -278,7 +283,7 @@ function size(){const m=document.querySelector('main'),H=document.querySelector(
 /* ván mẫu mở đầu: vài chú mèo đã nằm sẵn */
 function begin(d){let q=d&&okS(d.S)?d.S:null;if(!q)try{const l=JSON.parse(localStorage.getItem(KEY));if(okS(l))q=l}catch(e){}
  if(q)S={...S,...q};else{const put0=(r,c,v)=>[...v].forEach((k,i)=>{if(k!=='.')S.g[r*8+c+i]=+k});put0(7,0,'000.2266');put0(6,0,'0.1.2266');put0(5,0,'..1....4');put0(4,2,'11');S.p=[SH.findIndex(s=>s.W===1&&s.H===3),SH.findIndex(s=>s.W===2&&s.H===2&&s.c.length===4),SH.findIndex(s=>s.W===3&&s.H===2&&s.c.length===4)].map((s,i)=>({s,c:[3,5,0][i]}))}
- sky();setInterval(sky,60000);mood(base());size();render(true);new ResizeObserver(size).observe(document.querySelector('.app'));if(S.over)end();else if(!q)say('Kéo khối lên cỏ!')}
+ if(!/meo-xep-khoi/.test(location.pathname))$('home').style.visibility='hidden';sky();setInterval(sky,60000);mood(base());size();render(true);new ResizeObserver(size).observe(document.querySelector('.app'));if(S.over)end();else if(!q)say('Kéo khối lên cỏ!')}
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({S}));
 if(hot&&hot.ready)hot.ready(begin);else begin(hot&&hot.data||{});
 }

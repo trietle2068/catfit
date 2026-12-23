@@ -8,6 +8,10 @@ self.addEventListener('fetch',e=>{
   if(r.method!=='GET')return;
   const same=u.origin===location.origin,font=/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
   if(!same&&!font)return; // Supabase, bản đồ, tìm đường: luôn đi thẳng ra mạng
+  if(same&&/\/meo-xep-khoi\.html$/.test(u.pathname)){ // trò chơi: lưu riêng, không đè lên trang chính
+    e.respondWith(fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put('./meo-xep-khoi.html',c))}return res}).catch(()=>caches.match('./meo-xep-khoi.html').then(h=>h||caches.match('./index.html'))));
+    return;
+  }
   if(r.mode==='navigate'||(same&&/\/(index\.html)?$/.test(u.pathname))){
     e.respondWith(fetch(r).then(res=>{const c=res.clone();caches.open(V).then(x=>x.put('./index.html',c));return res}).catch(()=>caches.match('./index.html')));
     return;
